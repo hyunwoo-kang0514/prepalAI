@@ -5,6 +5,7 @@
 package com.preppal.app.controller;
 
 import com.preppal.app.dto.ErrorResponse;
+import com.preppal.app.service.TutorUnavailableException;
 import com.preppal.studymate.StudyMateApiException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -22,6 +23,7 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
  *   <li>StudyMateApiException: the service's status, or 502 if it could not be reached
  *   <li>IllegalArgumentException and unreadable request bodies: 400
  *   <li>IllegalStateException (not registered yet, already registered): 409
+ *   <li>TutorUnavailableException (the AI model call failed): 502
  * </ul>
  */
 @RestControllerAdvice
@@ -37,6 +39,13 @@ public class ErrorHandler {
             ? HttpStatus.BAD_GATEWAY
             : HttpStatus.resolve(e.status());
     return body(status == null ? HttpStatus.BAD_GATEWAY : status, e.getMessage());
+  }
+
+  /** The AI model call failed (no key, rate limit, network): 502 with a readable reason. */
+  @ExceptionHandler(TutorUnavailableException.class)
+  public ResponseEntity<ErrorResponse> tutor(TutorUnavailableException e) {
+    log.warn("AI tutor call failed: {}", e.getCause() == null ? e : e.getCause().toString());
+    return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(new ErrorResponse(e.getMessage()));
   }
 
   @ExceptionHandler(IllegalArgumentException.class)

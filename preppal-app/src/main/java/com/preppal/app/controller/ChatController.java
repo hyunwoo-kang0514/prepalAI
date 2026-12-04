@@ -1,22 +1,30 @@
 /*
- * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
- * (Reformatted to Google Java Style and documented; behavior unchanged.)
+ * Written by Hyunwoo Kang (POST /tutor/chat).
+ * AI-generated parts: completed with Claude Code (Anthropic) on 2026-12-04, reviewed by
+ * Hyunwoo Kang: history and reset endpoints, Javadoc.
  */
 
 package com.preppal.app.controller;
 
 import com.preppal.app.dto.ChatMessageRequest;
 import com.preppal.app.dto.ChatMessageResponse;
+import com.preppal.app.dto.ChatTurn;
 import com.preppal.app.service.ChatService;
+import java.util.List;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /**
- * Endpoint of the AI chat tab. Placeholder for now: the chat is not implemented yet and the UI
- * does not call it.
+ * Endpoints of the AI Chat tab. HTTP only: errors become {"error": "..."} in
+ * {@link ErrorHandler}.
  */
 @RestController
+@RequestMapping("/tutor")
 public class ChatController {
 
   private final ChatService chatService;
@@ -26,14 +34,26 @@ public class ChatController {
   }
 
   /**
-   * POST /chat: answers one chat message.
+   * POST /tutor/chat: answers one chat message, remembering the earlier messages.
    *
-   * @param request the user's message
-   * @return the reply (empty until the chat is implemented)
+   * @param request the user's message (empty or too-long messages are rejected with 400)
+   * @return the tutor's reply
    */
   @PostMapping("/chat")
   public ChatMessageResponse chat(@RequestBody ChatMessageRequest request) {
-    String reply = chatService.reply(request.message());
-    return new ChatMessageResponse(reply);
+    return new ChatMessageResponse(chatService.reply(request.message()));
+  }
+
+  /** GET /tutor/history: the conversation so far, oldest first. */
+  @GetMapping("/history")
+  public List<ChatTurn> history() {
+    return chatService.history();
+  }
+
+  /** POST /tutor/reset: starts a new conversation. */
+  @PostMapping("/reset")
+  @ResponseStatus(HttpStatus.NO_CONTENT)
+  public void reset() {
+    chatService.reset();
   }
 }
