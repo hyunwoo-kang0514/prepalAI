@@ -1,8 +1,9 @@
 <!--
   AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
 
-  PrepPal front end: one page, plain HTML + vanilla JS. It calls only the /groups endpoints of
-  this backend; the StudyMate API key stays on the server and never reaches the browser.
+  PrepPal front end: one page, plain HTML + vanilla JS. It calls only the /groups and /tutor
+  endpoints of this backend; the StudyMate and Anthropic API keys stay on the server and never
+  reach the browser.
 -->
 <!doctype html>
 <html lang="en">
@@ -89,9 +90,35 @@
   ul.mine li { display: flex; justify-content: space-between; align-items: center; gap: 12px;
                padding: 10px 0; border-bottom: 1px solid var(--line); }
   ul.mine li:last-child { border-bottom: 0; }
-  .chat-log { height: 260px; border: 1px dashed var(--line); border-radius: 10px; display: flex;
-              align-items: center; justify-content: center; color: var(--muted); margin-bottom: 12px;
-              text-align: center; padding: 0 20px; }
+  /* AI chat */
+  .chat-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .chat-log { height: 52vh; min-height: 300px; overflow-y: auto; border: 1px solid var(--line);
+              border-radius: 10px; padding: 16px; background: var(--bg); margin-bottom: 12px;
+              display: flex; flex-direction: column; gap: 12px; }
+  .bubble { max-width: 85%; padding: 10px 14px; border-radius: 14px; line-height: 1.55;
+            overflow-wrap: anywhere; }
+  .bubble.user { align-self: flex-end; background: var(--accent); color: #fff;
+                 border-bottom-right-radius: 4px; white-space: pre-wrap; }
+  .bubble.tutor { align-self: flex-start; background: var(--card); border: 1px solid var(--line);
+                  border-bottom-left-radius: 4px; }
+  .bubble.tutor p { margin: 0 0 8px; }
+  .bubble.tutor p:last-child { margin-bottom: 0; }
+  .bubble.tutor ul, .bubble.tutor ol { margin: 4px 0 8px; padding-left: 22px; }
+  .bubble.tutor h3, .bubble.tutor h4 { margin: 8px 0 6px; font-size: 15px; }
+  .bubble.tutor code { background: var(--bg); border: 1px solid var(--line); border-radius: 4px;
+                       padding: 0 4px; font-size: 13px; }
+  .bubble.tutor pre { background: #1f2328; color: #f0f3f6; border-radius: 8px; padding: 10px 12px;
+                      overflow-x: auto; margin: 6px 0 8px; }
+  .bubble.tutor pre code { background: none; border: 0; padding: 0; color: inherit; }
+  .bubble.thinking { color: var(--muted); font-style: italic; }
+  .chat-empty { margin: auto; text-align: center; color: var(--muted); max-width: 440px; }
+  .chat-empty .suggest { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center;
+                         margin-top: 12px; }
+  .chat-input { display: flex; gap: 8px; align-items: flex-end; }
+  .chat-input textarea { flex: 1; font: inherit; padding: 10px 12px; border: 1px solid var(--line);
+                         border-radius: 10px; resize: none; min-height: 46px; max-height: 160px; }
+  .chat-input textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .chat-foot { display: flex; justify-content: space-between; margin-top: 6px; }
   [hidden] { display: none !important; }
 </style>
 </head>
@@ -110,15 +137,27 @@
 </header>
 
 <main class="wrap">
-  <!-- AI chat: placeholder only in this iteration, no backend calls. -->
+  <!-- AI chat: talks only to /tutor. The tutor never changes study groups. -->
   <div id="panel-chat" hidden>
     <section class="panel">
-      <h2>AI Chat</h2>
-      <p class="sub">Ask PrepPal for help preparing for your exams.</p>
-      <div class="chat-log">Coming soon. PrepPal will help you prepare for your exams here.</div>
-      <div class="row">
-        <input class="grow" type="text" placeholder="Type a message (coming soon)" disabled>
-        <button class="btn" disabled>Send</button>
+      <div class="chat-head">
+        <div>
+          <h2>AI Tutor</h2>
+          <p class="sub">Ask about your course material. The tutor explains step by step and ends
+            with a quick check question.</p>
+        </div>
+        <button class="btn secondary small" type="button" id="chat-reset">New conversation</button>
+      </div>
+      <div class="chat-log" id="chat-log" aria-live="polite"></div>
+      <form id="chat-form" class="chat-input" novalidate>
+        <textarea id="chat-text" rows="1" maxlength="1000"
+                  placeholder="Ask a question, e.g. Explain normalization with an example"
+                  aria-label="Message"></textarea>
+        <button class="btn" type="submit" id="chat-send">Send</button>
+      </form>
+      <div class="chat-foot muted">
+        <span>Enter to send, Shift+Enter for a new line.</span>
+        <span id="chat-count">0 / 1000</span>
       </div>
     </section>
   </div>
@@ -462,9 +501,154 @@
 
   $("add-time").addEventListener("click", () => addTimeRow());
 
+  // ------------------------------------------------------------ AI tutor
+
+  const CHAT_MAX = 1000;
+  const SUGGESTIONS = [
+    "Explain recursion with a simple example",
+    "Quiz me on SQL joins",
+    "How should I plan a week of exam review?",
+  ];
+  const escapeHtml = (t) => t.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;").replace(/'/g, "&#39;");
+
+  /** Inline markdown on already-escaped text: `code`, **bold**, *italic*. */
+  function inline(t) {
+    return t.replace(/`([^`]+)`/g, "<code>$1</code>")
+      .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+      .replace(/(^|[^*])\*([^*\n]+)\*/g, "$1<em>$2</em>")
+      .replace(/(^|\W)_([^_\n]+)_(?=\W|$)/g, "$1<em>$2</em>");
+  }
+
+  /**
+   * Small, safe markdown renderer for tutor replies: everything is HTML-escaped first, then only
+   * our own tags are added (paragraphs, headings, lists, code). No links or raw HTML.
+   */
+  function renderMarkdown(text) {
+    const out = [];
+    const blocks = escapeHtml(text).split(/```/);
+    blocks.forEach((block, i) => {
+      if (i % 2 === 1) { // inside a fenced code block; drop an optional language tag
+        out.push(`<pre><code>${block.replace(/^[\w+-]*\n/, "").replace(/\n$/, "")}</code></pre>`);
+        return;
+      }
+      let list = null;
+      const closeList = () => { if (list) { out.push(`</${list}>`); list = null; } };
+      for (const para of block.split(/\n{2,}/)) {
+        const lines = para.split("\n").filter((l) => l.trim() !== "");
+        let text = [];
+        const flush = () => { if (text.length) { out.push(`<p>${inline(text.join("<br>"))}</p>`); text = []; } };
+        for (const line of lines) {
+          const bullet = line.match(/^\s*[-*]\s+(.*)$/);
+          const numbered = line.match(/^\s*\d+[.)]\s+(.*)$/);
+          const heading = line.match(/^\s*#{1,4}\s+(.*)$/);
+          if (bullet || numbered) {
+            flush();
+            const tag = bullet ? "ul" : "ol";
+            if (list !== tag) { closeList(); out.push(`<${tag}>`); list = tag; }
+            out.push(`<li>${inline((bullet || numbered)[1])}</li>`);
+          } else if (heading) {
+            flush(); closeList();
+            out.push(`<h4>${inline(heading[1])}</h4>`);
+          } else {
+            closeList();
+            text.push(line);
+          }
+        }
+        flush();
+        closeList();
+      }
+    });
+    return out.join("");
+  }
+
+  function scrollChat() {
+    const log = $("chat-log");
+    log.scrollTop = log.scrollHeight;
+  }
+
+  function addBubble(role, text) {
+    const bubble = el("div", { class: `bubble ${role}` });
+    if (role === "tutor") bubble.innerHTML = renderMarkdown(text); // escaped in renderMarkdown
+    else bubble.textContent = text;
+    $("chat-empty")?.remove();
+    $("chat-log").append(bubble);
+    scrollChat();
+    return bubble;
+  }
+
+  function showChatEmpty() {
+    $("chat-log").replaceChildren(el("div", { class: "chat-empty", id: "chat-empty" },
+      el("div", {}, "Hi! I'm your PrepPal tutor. Ask me about anything you are studying."),
+      el("div", { class: "suggest" }, ...SUGGESTIONS.map((q) =>
+        el("button", { type: "button", class: "btn secondary small",
+          onclick: () => { $("chat-text").value = q; updateCount(); sendChat(); } }, q)))));
+  }
+
+  function updateCount() {
+    const box = $("chat-text");
+    $("chat-count").textContent = `${box.value.length} / ${CHAT_MAX}`;
+    box.style.height = "auto";
+    box.style.height = `${Math.min(box.scrollHeight, 160)}px`;
+  }
+
+  let chatBusy = false;
+  async function sendChat() {
+    const box = $("chat-text");
+    const message = box.value.trim();
+    if (!message || chatBusy) return;
+    chatBusy = true;
+    $("chat-send").disabled = true;
+    const question = addBubble("user", message);
+    box.value = "";
+    updateCount();
+    const thinking = addBubble("tutor", "Thinking…");
+    thinking.classList.add("thinking");
+    try {
+      const data = await api("POST", "/tutor/chat", { message });
+      thinking.remove();
+      addBubble("tutor", data.response);
+    } catch (e) {
+      thinking.remove();
+      question.remove(); // the server forgot it too; the text goes back into the input
+      if (!$("chat-log").children.length) showChatEmpty();
+      box.value = message;
+      updateCount();
+      show(e.message, true);
+    } finally {
+      chatBusy = false;
+      $("chat-send").disabled = false;
+      box.focus();
+    }
+  }
+
+  async function loadChat() {
+    try {
+      const turns = await api("GET", "/tutor/history");
+      if (!turns.length) { showChatEmpty(); return; }
+      $("chat-log").replaceChildren();
+      turns.forEach((t) => addBubble(t.role, t.text));
+    } catch (e) {
+      showChatEmpty();
+      show(e.message, true);
+    }
+  }
+
+  $("chat-form").addEventListener("submit", (e) => { e.preventDefault(); sendChat(); });
+  $("chat-text").addEventListener("input", updateCount);
+  $("chat-text").addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); sendChat(); }
+  });
+  $("chat-reset").addEventListener("click", (e) => withButton(e.target, async () => {
+    await api("POST", "/tutor/reset");
+    showChatEmpty();
+    show("Started a new conversation.");
+  }));
+
   // ------------------------------------------------------------ start
 
   addTimeRow();
+  loadChat();
   (async () => {
     try {
       const [me, styles] = await Promise.all([api("GET", "/groups/me"), api("GET", "/groups/styles")]);
