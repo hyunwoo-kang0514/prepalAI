@@ -226,4 +226,6 @@ class HttpStudyMateApiTest {
 
     StudyMateApiException e = assertThrows(StudyMateApiException.class, () -> api.health());
 
-    assertEquals(StudyMateApiException.UNREACHABLE, e.status()
+    assertEquals(StudyMateApiException.UNREACHABLE, e.status());
+  }
+}

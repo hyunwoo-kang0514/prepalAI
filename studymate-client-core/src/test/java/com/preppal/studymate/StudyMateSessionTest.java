@@ -198,4 +198,10 @@ class StudyMateSessionTest {
   @Test
   void forgettingTheLocalUserClearsTheStateFile() {
     StudyMateSession s = session("laptop-a");
-    s.register(stud
+    s.register(student("hk3382"));
+
+    s.forgetLocalUser();
+
+    assertFalse(session("laptop-a").isRegistered());
+  }
+}

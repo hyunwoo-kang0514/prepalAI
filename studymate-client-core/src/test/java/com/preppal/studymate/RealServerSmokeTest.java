@@ -160,4 +160,6 @@ class RealServerSmokeTest {
                         s.id(), "test-small-" + run, course, 1, MONDAY_2_TO_4,
                         List.of("x"), "ONLINE")));
     assertEquals(400, tooSmall.status());
-    assertEquals("maxMembers must be at least 2.", tooSmall
+    assertEquals("maxMembers must be at least 2.", tooSmall.serviceMessage());
+  }
+}
