@@ -50,10 +50,16 @@ public class GroupService {
     return MeResponse.from(session.state());
   }
 
+  /** The study styles users can pick (see {@link StudyStyles}). */
+  public List<String> studyStyles() {
+    return StudyStyles.ALL;
+  }
+
   /** Saves the conditions as the preference, then asks StudyMate for compatible groups. */
   public synchronized List<GroupResponse> findCompatibleGroups(SearchForm form) {
+    List<String> styles = StudyStyles.normalize(form.studyStyles());
     session.savePreference(
-        form.course(), form.meetingMode(), form.groupSize(), form.studyStyles(), form.times());
+        form.course(), form.meetingMode(), form.groupSize(), styles, form.times());
     return GroupResponse.from(session.findGroups());
   }
 
@@ -62,13 +68,14 @@ public class GroupService {
     if (request.maxMembers() == null) {
       throw new IllegalArgumentException("maxMembers is required.");
     }
+    List<String> styles = StudyStyles.normalize(request.studyStyles());
     return GroupResponse.from(
         session.createGroup(
             request.name(),
             request.course(),
             request.maxMembers(),
             request.times(),
-            request.studyStyles(),
+            styles,
             request.meetingMode()));
   }
 

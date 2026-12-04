@@ -111,6 +111,10 @@ part of a response. Errors are always `{"error": "..."}`.
 | `POST /groups/{groupId}/join` | `joinStudyGroup` | `session.join` |
 | `POST /groups/{groupId}/leave` | `leaveStudyGroup` | `session.leave` |
 | `GET /groups/mine` | `myGroups` | `session.joinedGroupIds` |
+| `GET /groups/styles` | `studyStyles` | none: the fixed choices `collaborative`, `focused`, `independent` |
+
+Study styles are limited to those three values (find and create reject anything else with 400),
+because StudyMate matches styles by exact string.
 
 Error statuses: the StudyMate status is passed through (502 if the service cannot be reached),
 invalid input is 400, "not registered yet" / "already registered" is 409.

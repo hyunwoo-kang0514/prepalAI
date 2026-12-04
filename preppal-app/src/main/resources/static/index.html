@@ -12,61 +12,96 @@
 <title>PrepPal</title>
 <style>
   :root {
-    --bg: #f6f7f9; --card: #fff; --line: #e2e5ea; --text: #1f2328; --muted: #656d76;
-    --accent: #2f6feb; --accent-dark: #1f56c4; --ok: #1a7f37; --err: #cf222e;
+    --bg: #f5f6f8; --card: #fff; --line: #e3e6eb; --text: #1f2328; --muted: #667085;
+    --accent: #2f6feb; --accent-dark: #1f56c4; --accent-soft: #eaf1ff;
+    --ok: #1a7f37; --ok-soft: #e8f5ec; --err: #cf222e; --err-soft: #fdecee;
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
-         "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
-  header { background: var(--card); border-bottom: 1px solid var(--line); }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
-  .brand { font-weight: 700; font-size: 18px; padding: 14px 0 6px; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+         sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0;
+           z-index: 1; }
+  .wrap { max-width: 780px; margin: 0 auto; padding: 0 16px; }
+  .top { display: flex; justify-content: space-between; align-items: center; padding: 12px 0 4px; }
+  .brand { font-weight: 700; font-size: 19px; }
+  .who { font-size: 13px; color: var(--muted); background: var(--bg); border: 1px solid var(--line);
+         border-radius: 999px; padding: 3px 10px; }
   nav { display: flex; gap: 4px; }
   nav button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--muted);
                border-bottom: 2px solid transparent; cursor: pointer; }
   nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent);
                                      font-weight: 600; }
-  main { padding: 20px 0 60px; }
-  section.panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
-                  padding: 18px; margin-bottom: 16px; }
-  h2 { font-size: 16px; margin: 0 0 12px; }
-  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
-  input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
-                  width: 100%; background: #fff; }
-  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
-  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
-  .row select, .row input { width: auto; }
-  .field { margin-bottom: 12px; }
-  button.btn { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--accent);
-               background: var(--accent); color: #fff; cursor: pointer; }
+  main { padding: 20px 0 80px; }
+  section.panel { background: var(--card); border: 1px solid var(--line); border-radius: 12px;
+                  padding: 20px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .sub { color: var(--muted); font-size: 13px; margin: 0 0 16px; }
+  label, .label { display: block; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+  input, select { font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px;
+                  width: 100%; background: #fff; color: var(--text); }
+  input:focus, select:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 14px; }
+  .field { margin-bottom: 16px; }
+  .row { display: flex; gap: 8px; align-items: center; }
+  .row > input, .row > select { width: auto; }
+  .row > .grow { flex: 1; }
+  .time-row { margin-bottom: 8px; }
+  button.btn { font: inherit; font-weight: 600; padding: 8px 16px; border-radius: 8px;
+               border: 1px solid var(--accent); background: var(--accent); color: #fff;
+               cursor: pointer; white-space: nowrap; }
   button.btn:hover { background: var(--accent-dark); }
   button.btn.secondary { background: #fff; color: var(--accent); }
+  button.btn.secondary:hover { background: var(--accent-soft); }
   button.btn.danger { background: #fff; color: var(--err); border-color: var(--err); }
+  button.btn.danger:hover { background: var(--err-soft); }
+  button.btn.small { padding: 5px 12px; font-size: 14px; }
   button.btn:disabled { opacity: .5; cursor: default; }
-  button.link { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; }
+  button.icon { border: 0; background: none; color: var(--muted); cursor: pointer; font-size: 16px;
+                padding: 4px 8px; border-radius: 6px; }
+  button.icon:hover { background: var(--bg); color: var(--err); }
+  /* Study-style chips: checkboxes styled as toggles. */
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip input { position: absolute; opacity: 0; pointer-events: none; }
+  .chip span { display: inline-block; padding: 6px 14px; border: 1px solid var(--line);
+               border-radius: 999px; cursor: pointer; user-select: none; font-size: 14px;
+               text-transform: capitalize; }
+  .chip input:checked + span { background: var(--accent-soft); border-color: var(--accent);
+                               color: var(--accent-dark); font-weight: 600; }
+  .chip input:focus-visible + span { outline: 2px solid var(--accent); }
   .muted { color: var(--muted); font-size: 13px; }
-  .msg { min-height: 1.5em; margin: 10px 0 0; }
-  .msg.ok { color: var(--ok); }
-  .msg.err { color: var(--err); }
+  .divider { border: 0; border-top: 1px solid var(--line); margin: 20px 0; }
+  #msg { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); max-width: 90vw;
+         padding: 10px 16px; border-radius: 10px; font-size: 14px; box-shadow: 0 4px 14px #0002; }
+  #msg:empty { display: none; }
+  #msg.ok { background: var(--ok-soft); color: var(--ok); border: 1px solid #b7dfc3; }
+  #msg.err { background: var(--err-soft); color: var(--err); border: 1px solid #f3b8be; }
   .cards { display: grid; gap: 10px; }
-  .card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex;
-          justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .card { border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; display: flex;
+          justify-content: space-between; gap: 12px; align-items: center; }
   .card .name { font-weight: 600; }
-  .badge { font-size: 13px; color: var(--ok); font-weight: 600; white-space: nowrap; }
-  .who { display: flex; justify-content: space-between; align-items: center; }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .tag { font-size: 12px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px;
+         padding: 1px 8px; color: var(--muted); text-transform: capitalize; }
+  .badge { font-size: 13px; color: var(--ok); background: var(--ok-soft); border-radius: 999px;
+           padding: 4px 10px; font-weight: 600; white-space: nowrap; }
+  .empty { text-align: center; color: var(--muted); padding: 16px 0 4px; }
   ul.mine { list-style: none; padding: 0; margin: 0; }
-  ul.mine li { display: flex; justify-content: space-between; align-items: center;
-               padding: 8px 0; border-bottom: 1px solid var(--line); }
+  ul.mine li { display: flex; justify-content: space-between; align-items: center; gap: 12px;
+               padding: 10px 0; border-bottom: 1px solid var(--line); }
   ul.mine li:last-child { border-bottom: 0; }
-  .chat-log { height: 260px; border: 1px dashed var(--line); border-radius: 8px; display: flex;
-              align-items: center; justify-content: center; color: var(--muted); margin-bottom: 12px; }
+  .chat-log { height: 260px; border: 1px dashed var(--line); border-radius: 10px; display: flex;
+              align-items: center; justify-content: center; color: var(--muted); margin-bottom: 12px;
+              text-align: center; padding: 0 20px; }
   [hidden] { display: none !important; }
 </style>
 </head>
 <body>
 <header>
   <div class="wrap">
-    <div class="brand">PrepPal</div>
+    <div class="top">
+      <div class="brand">PrepPal</div>
+      <div class="who" id="who" hidden></div>
+    </div>
     <nav role="tablist">
       <button role="tab" id="tab-chat" aria-selected="false" data-panel="chat">AI Chat</button>
       <button role="tab" id="tab-groups" aria-selected="true" data-panel="groups">Study Groups</button>
@@ -79,9 +114,10 @@
   <div id="panel-chat" hidden>
     <section class="panel">
       <h2>AI Chat</h2>
+      <p class="sub">Ask PrepPal for help preparing for your exams.</p>
       <div class="chat-log">Coming soon. PrepPal will help you prepare for your exams here.</div>
       <div class="row">
-        <input type="text" placeholder="Type a message (coming soon)" disabled>
+        <input class="grow" type="text" placeholder="Type a message (coming soon)" disabled>
         <button class="btn" disabled>Send</button>
       </div>
     </section>
@@ -93,37 +129,35 @@
     <!-- Shown when this client has no StudyMate account yet. -->
     <section class="panel" id="register-panel" hidden>
       <h2>Register with StudyMate</h2>
-      <p class="muted">Register once before you look for study groups.</p>
+      <p class="sub">Register once before you look for study groups.</p>
       <form id="register-form">
         <div class="grid">
           <div class="field"><label for="r-studentId">Student ID</label>
-            <input id="r-studentId" name="studentId" required placeholder="ab1234"></div>
+            <input id="r-studentId" required placeholder="ab1234"></div>
           <div class="field"><label for="r-name">Name</label>
-            <input id="r-name" name="name" required></div>
+            <input id="r-name" required></div>
           <div class="field"><label for="r-email">Email</label>
-            <input id="r-email" name="email" type="email" required></div>
+            <input id="r-email" type="email" required></div>
           <div class="field"><label for="r-school">School</label>
-            <input id="r-school" name="school" required placeholder="Columbia"></div>
+            <input id="r-school" required placeholder="Columbia"></div>
           <div class="field"><label for="r-major">Major</label>
-            <input id="r-major" name="major" required></div>
+            <input id="r-major" required></div>
           <div class="field"><label for="r-year">Year</label>
-            <input id="r-year" name="year" type="number" min="1" value="1" required></div>
+            <input id="r-year" type="number" min="1" value="1" required></div>
         </div>
         <button class="btn" type="submit">Register</button>
       </form>
     </section>
 
     <div id="member-area" hidden>
-      <section class="panel who">
-        <div><strong id="who"></strong></div>
-      </section>
-
+      <!-- One set of conditions, used both to search and to start a new group. -->
       <section class="panel">
-        <h2>Find a group</h2>
-        <form id="find-form">
+        <h2>Your study conditions</h2>
+        <p class="sub">Search for groups that fit, or start your own group with the same conditions.</p>
+        <form id="conditions" novalidate>
           <div class="grid">
             <div class="field"><label for="f-course">Course</label>
-              <input id="f-course" required placeholder="COMS4156"></div>
+              <input id="f-course" placeholder="COMS4156"></div>
             <div class="field"><label for="f-mode">Meeting mode</label>
               <select id="f-mode">
                 <option value="ONLINE">Online</option>
@@ -131,41 +165,50 @@
                 <option value="HYBRID">Hybrid</option>
               </select></div>
             <div class="field"><label for="f-size">Group size</label>
-              <input id="f-size" type="number" min="2" value="4" required></div>
+              <input id="f-size" type="number" min="2" value="4"></div>
           </div>
           <div class="field">
-            <label>Available times</label>
+            <span class="label">Available times</span>
             <div id="time-rows"></div>
-            <button class="btn secondary" type="button" id="add-time">+ Add time</button>
+            <button class="btn secondary small" type="button" id="add-time">+ Add time</button>
           </div>
-          <div class="field"><label for="f-styles">Study styles (comma-separated)</label>
-            <input id="f-styles" required placeholder="discussion, problem-solving"></div>
-          <button class="btn" type="submit">Find groups</button>
+          <div class="field">
+            <span class="label">Study styles</span>
+            <div class="chips" id="f-styles" role="group" aria-label="Study styles"></div>
+          </div>
+          <button class="btn" type="submit" id="find-btn">Find groups</button>
+        </form>
+
+        <hr class="divider">
+
+        <form id="create-form" novalidate>
+          <label for="c-name">Start a new group</label>
+          <div class="row">
+            <input id="c-name" class="grow" placeholder="Group name, e.g. COMS4156 midterm prep">
+            <button class="btn secondary" type="submit">Create group</button>
+          </div>
+          <p class="muted">You become the first member. The group uses the conditions above; group
+            size is the maximum number of members.</p>
         </form>
       </section>
 
       <section class="panel" id="results-panel" hidden>
-        <h2>Results</h2>
+        <h2>Matching groups</h2>
+        <p class="sub">Up to three groups, best match first.</p>
         <div id="results" class="cards"></div>
-        <div id="no-results" hidden>
-          <p>No matching groups. You can start a new one with the same conditions.</p>
-          <form id="create-form" class="row">
-            <input id="c-name" required placeholder="Group name">
-            <button class="btn" type="submit">Create group</button>
-          </form>
-        </div>
+        <p id="no-results" class="empty" hidden>No matching groups yet. Start one above.</p>
       </section>
 
       <section class="panel">
         <h2>My groups</h2>
         <ul class="mine" id="mine"></ul>
-        <p class="muted" id="mine-empty">You have not joined any groups yet.</p>
+        <p class="empty" id="mine-empty">You have not joined any groups yet.</p>
       </section>
     </div>
-
-    <p id="msg" class="msg" role="status" aria-live="polite"></p>
   </div>
 </main>
+
+<div id="msg" role="status" aria-live="polite"></div>
 
 <script>
   const DAYS = [
@@ -177,8 +220,8 @@
 
   const $ = (id) => document.getElementById(id);
   let myGroupIds = new Set();
-  let lastSearch = null; // conditions of the last search, reused by "Create group"
   let lastResults = [];
+  const groupNames = new Map(); // names of groups seen in this session, for "My groups"
 
   // ------------------------------------------------------------ helpers
 
@@ -204,10 +247,13 @@
     return data;
   }
 
+  let msgTimer;
   function show(message, isError) {
-    const el = $("msg");
-    el.textContent = message;
-    el.className = "msg " + (isError ? "err" : "ok");
+    const box = $("msg");
+    box.textContent = message;
+    box.className = isError ? "err" : "ok";
+    clearTimeout(msgTimer);
+    msgTimer = setTimeout(() => { box.textContent = ""; }, isError ? 8000 : 4000);
   }
 
   function el(tag, attrs = {}, ...children) {
@@ -229,6 +275,10 @@
     try { await action(); } catch (e) { show(e.message, true); } finally { button.disabled = false; }
   }
 
+  function remember(group) {
+    groupNames.set(group.groupId, group.name);
+  }
+
   // ------------------------------------------------------------ tabs
 
   document.querySelectorAll("nav button").forEach((tab) => {
@@ -241,7 +291,7 @@
     });
   });
 
-  // ------------------------------------------------------------ time rows
+  // ------------------------------------------------------------ form parts
 
   function addTimeRow(day = "MONDAY", start = "14:00", end = "16:00") {
     const select = el("select", { "aria-label": "Day" },
@@ -249,26 +299,43 @@
     select.value = day;
     const row = el("div", { class: "row time-row" },
       select,
-      el("input", { type: "time", value: start, required: "", "aria-label": "Start" }),
-      el("span", {}, "–"),
-      el("input", { type: "time", value: end, required: "", "aria-label": "End" }),
-      el("button", { type: "button", class: "link", title: "Remove", onclick: () => {
-        if (document.querySelectorAll(".time-row").length > 1) row.remove();
-        else show("At least one time slot is required.", true);
-      } }, "✕"));
+      el("input", { type: "time", value: start, "aria-label": "Start" }),
+      el("span", { class: "muted" }, "to"),
+      el("input", { type: "time", value: end, "aria-label": "End" }),
+      el("button", { type: "button", class: "icon", title: "Remove", "aria-label": "Remove time",
+        onclick: () => {
+          if (document.querySelectorAll(".time-row").length > 1) row.remove();
+          else show("At least one time slot is required.", true);
+        } }, "✕"));
     $("time-rows").append(row);
   }
 
-  function readTimes() {
-    return [...document.querySelectorAll(".time-row")].map((row) => {
+  function renderStyleChips(styles) {
+    $("f-styles").replaceChildren(...styles.map((style, i) =>
+      el("label", { class: "chip" },
+        Object.assign(el("input", { type: "checkbox", value: style }), { checked: i === 0 }),
+        el("span", {}, style))));
+  }
+
+  /** Reads and checks the shared conditions; throws Error with a readable message. */
+  function readConditions() {
+    const course = $("f-course").value.trim();
+    if (!course) throw new Error("Enter a course.");
+    const size = Number($("f-size").value);
+    if (!Number.isInteger(size) || size < 2) throw new Error("Group size must be 2 or more.");
+    const styles = [...document.querySelectorAll("#f-styles input:checked")].map((c) => c.value);
+    if (!styles.length) throw new Error("Choose at least one study style.");
+    const times = [...document.querySelectorAll(".time-row")].map((row) => {
       const [startEl, endEl] = row.querySelectorAll("input");
       const slot = { day: row.querySelector("select").value,
                      startTime: startEl.value, endTime: endEl.value };
+      if (!slot.startTime || !slot.endTime) throw new Error("Fill in every start and end time.");
       if (slot.startTime >= slot.endTime) {
         throw new Error(`${slotText(slot)}: the start time must be before the end time.`);
       }
       return slot;
     });
+    return { course, meetingMode: $("f-mode").value, size, styles, times };
   }
 
   // ------------------------------------------------------------ rendering
@@ -277,40 +344,41 @@
     $("loading").hidden = true;
     $("register-panel").hidden = me.registered;
     $("member-area").hidden = !me.registered;
+    $("who").hidden = !me.registered;
     if (me.registered) $("who").textContent = `Registered as ${me.studentId}`;
   }
 
   function renderResults(groups) {
     lastResults = groups;
+    groups.forEach(remember);
     $("results-panel").hidden = false;
-    const box = $("results");
-    box.replaceChildren();
     $("no-results").hidden = groups.length > 0;
-    for (const g of groups) {
+    $("results").replaceChildren(...groups.map((g) => {
       const action = myGroupIds.has(g.groupId)
         ? el("span", { class: "badge" }, "Joined")
-        : el("button", { class: "btn", onclick: (e) => withButton(e.target, () => join(g.groupId)) },
-            "Join");
-      box.append(el("div", { class: "card" },
+        : el("button", { class: "btn small",
+            onclick: (e) => withButton(e.target, () => join(g.groupId)) }, "Join");
+      return el("div", { class: "card" },
         el("div", {},
-          el("div", { class: "name" }, `${g.name} `, el("span", { class: "muted" }, `#${g.groupId}`)),
-          el("div", {}, `${g.course} · ${g.numMembers}/${g.maxMembers} members · ${MODE_LABEL[g.meetingMode] || g.meetingMode}`),
+          el("div", { class: "name" }, g.name, " ", el("span", { class: "muted" }, `#${g.groupId}`)),
+          el("div", { class: "muted" },
+            `${g.course} · ${g.numMembers}/${g.maxMembers} members · `
+              + `${MODE_LABEL[g.meetingMode] || g.meetingMode}`),
           el("div", { class: "muted" }, (g.schedules || []).map(slotText).join(", ")),
-          el("div", { class: "muted" }, (g.studyStyles || []).join(", "))),
-        action));
-    }
+          el("div", { class: "tags" },
+            ...(g.studyStyles || []).map((s) => el("span", { class: "tag" }, s)))),
+        action);
+    }));
   }
 
   function renderMine() {
-    const list = $("mine");
-    list.replaceChildren();
     $("mine-empty").hidden = myGroupIds.size > 0;
-    for (const id of myGroupIds) {
-      list.append(el("li", {},
-        el("span", {}, `Group #${id}`),
-        el("button", { class: "btn danger", onclick: (e) => withButton(e.target, () => leave(id)) },
-          "Leave")));
-    }
+    $("mine").replaceChildren(...[...myGroupIds].map((id) =>
+      el("li", {},
+        el("span", {}, groupNames.get(id) || `Group #${id}`, " ",
+          groupNames.has(id) ? el("span", { class: "muted" }, `#${id}`) : ""),
+        el("button", { class: "btn danger small",
+          onclick: (e) => withButton(e.target, () => leave(id)) }, "Leave"))));
   }
 
   async function refreshMine() {
@@ -322,6 +390,7 @@
 
   /** Replaces a group in the current results with its updated copy (e.g. new member count). */
   function updateResult(group) {
+    remember(group);
     lastResults = lastResults.map((g) => (g.groupId === group.groupId ? group : g));
   }
 
@@ -356,18 +425,14 @@
     });
   });
 
-  $("find-form").addEventListener("submit", (e) => {
+  $("conditions").addEventListener("submit", (e) => {
     e.preventDefault();
-    withButton(e.target.querySelector("button[type=submit]"), async () => {
-      const search = {
-        course: $("f-course").value.trim(),
-        meetingMode: $("f-mode").value,
-        groupSize: Number($("f-size").value),
-        studyStyles: $("f-styles").value.split(",").map((s) => s.trim()).filter(Boolean),
-        times: readTimes(),
-      };
-      const groups = await api("POST", "/groups/find", search);
-      lastSearch = search;
+    withButton($("find-btn"), async () => {
+      const c = readConditions();
+      const groups = await api("POST", "/groups/find", {
+        course: c.course, meetingMode: c.meetingMode, groupSize: c.size,
+        studyStyles: c.styles, times: c.times,
+      });
       await refreshMine();
       renderResults(groups);
       show(groups.length
@@ -378,18 +443,17 @@
 
   $("create-form").addEventListener("submit", (e) => {
     e.preventDefault();
-    if (!lastSearch) { show("Search for groups first.", true); return; }
     withButton(e.target.querySelector("button"), async () => {
+      const name = $("c-name").value.trim();
+      if (!name) throw new Error("Enter a name for the new group.");
+      const c = readConditions();
       const group = await api("POST", "/groups", {
-        name: $("c-name").value.trim(),
-        course: lastSearch.course,
-        meetingMode: lastSearch.meetingMode,
-        maxMembers: lastSearch.groupSize,
-        studyStyles: lastSearch.studyStyles,
-        times: lastSearch.times,
+        name, course: c.course, meetingMode: c.meetingMode, maxMembers: c.size,
+        studyStyles: c.styles, times: c.times,
       });
       $("c-name").value = "";
-      lastResults = [group];
+      remember(group);
+      lastResults = [group, ...lastResults.filter((g) => g.groupId !== group.groupId)];
       await refreshMine();
       renderResults(lastResults);
       show(`Created '${group.name}' (#${group.groupId}).`);
@@ -403,7 +467,8 @@
   addTimeRow();
   (async () => {
     try {
-      const me = await api("GET", "/groups/me");
+      const [me, styles] = await Promise.all([api("GET", "/groups/me"), api("GET", "/groups/styles")]);
+      renderStyleChips(styles);
       renderMe(me);
       if (me.registered) await refreshMine();
     } catch (e) {

@@ -49,6 +49,12 @@ public class GroupController {
     return groupService.me();
   }
 
+  /** GET /groups/styles: the study styles users can pick. */
+  @GetMapping("/styles")
+  public List<String> studyStyles() {
+    return groupService.studyStyles();
+  }
+
   /** POST /groups/find: save the conditions as the preference and find up to 3 groups. */
   @PostMapping("/find")
   public List<GroupResponse> findCompatibleGroups(@RequestBody SearchForm form) {

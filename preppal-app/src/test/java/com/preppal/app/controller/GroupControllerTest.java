@@ -80,6 +80,15 @@ class GroupControllerTest {
   }
 
   @Test
+  void stylesReturnsTheChoices() throws Exception {
+    when(groupService.studyStyles()).thenReturn(List.of("collaborative", "focused"));
+
+    mvc.perform(get("/groups/styles"))
+        .andExpect(status().isOk())
+        .andExpect(jsonPath("$[1]").value("focused"));
+  }
+
+  @Test
   void findReadsTheFormAndReturnsGroups() throws Exception {
     when(groupService.findCompatibleGroups(any())).thenReturn(List.of(GROUP));
 

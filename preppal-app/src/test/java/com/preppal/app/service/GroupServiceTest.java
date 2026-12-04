@@ -112,10 +112,10 @@ class GroupServiceTest {
 
     List<GroupResponse> groups =
         service.findCompatibleGroups(
-            new SearchForm("COMS4156", "ONLINE", 4, List.of("discussion"), MONDAY));
+            new SearchForm("COMS4156", "ONLINE", 4, List.of("collaborative"), MONDAY));
 
     InOrder order = inOrder(session);
-    order.verify(session).savePreference("COMS4156", "ONLINE", 4, List.of("discussion"), MONDAY);
+    order.verify(session).savePreference("COMS4156", "ONLINE", 4, List.of("collaborative"), MONDAY);
     order.verify(session).findGroups();
     assertEquals(1, groups.size());
     assertEquals(7L, groups.get(0).groupId());
@@ -129,8 +129,45 @@ class GroupServiceTest {
 
     assertThrows(
         IllegalArgumentException.class,
-        () -> service.findCompatibleGroups(new SearchForm(" ", "ONLINE", 4, List.of("x"), MONDAY)));
+        () -> service.findCompatibleGroups(new SearchForm(" ", "ONLINE", 4, List.of("focused"), MONDAY)));
     verify(session, never()).findGroups();
+  }
+
+  @Test
+  void studyStylesAreTheFixedChoices() {
+    assertEquals(List.of("collaborative", "focused", "independent"), service.studyStyles());
+  }
+
+  @Test
+  void findNormalizesStylesBeforeSavingThePreference() {
+    when(session.findGroups()).thenReturn(List.of());
+
+    service.findCompatibleGroups(
+        new SearchForm("COMS4156", "ONLINE", 4, List.of(" Focused ", "focused", "INDEPENDENT"),
+            MONDAY));
+
+    verify(session)
+        .savePreference("COMS4156", "ONLINE", 4, List.of("focused", "independent"), MONDAY);
+  }
+
+  @Test
+  void unknownOrMissingStylesAreRejectedBeforeCallingTheSession() {
+    IllegalArgumentException unknown =
+        assertThrows(
+            IllegalArgumentException.class,
+            () -> service.findCompatibleGroups(
+                new SearchForm("C", "ONLINE", 4, List.of("discussion"), MONDAY)));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> service.createStudyGroup(
+            new CreateGroupRequest("g", "C", "ONLINE", 4, List.of(), MONDAY)));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> service.createStudyGroup(
+            new CreateGroupRequest("g", "C", "ONLINE", 4, null, MONDAY)));
+
+    assertTrue(unknown.getMessage().contains("collaborative, focused, independent"));
+    verifyNoInteractions(session);
   }
 
   @Test
@@ -139,11 +176,11 @@ class GroupServiceTest {
 
     GroupResponse created =
         service.createStudyGroup(
-            new CreateGroupRequest("test-group", "COMS4156", "ONLINE", 4, List.of("discussion"),
+            new CreateGroupRequest("test-group", "COMS4156", "ONLINE", 4, List.of("collaborative"),
                 MONDAY));
 
     verify(session)
-        .createGroup("test-group", "COMS4156", 4, MONDAY, List.of("discussion"), "ONLINE");
+        .createGroup("test-group", "COMS4156", 4, MONDAY, List.of("collaborative"), "ONLINE");
     assertEquals(7L, created.groupId());
   }
 
@@ -152,7 +189,7 @@ class GroupServiceTest {
     assertThrows(
         IllegalArgumentException.class,
         () -> service.createStudyGroup(
-            new CreateGroupRequest("g", "C", "ONLINE", null, List.of("x"), MONDAY)));
+            new CreateGroupRequest("g", "C", "ONLINE", null, List.of("focused"), MONDAY)));
     verifyNoInteractions(session);
   }
 
