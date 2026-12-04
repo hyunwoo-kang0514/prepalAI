@@ -7,7 +7,7 @@ PrepPal is a web app that helps students prepare for exams. It has two tabs:
 | Tab | What it does | Status |
 |---|---|---|
 | **Study Groups** | Register, search for compatible study groups, start a new group, join and leave groups. Uses our team's **StudyMate API**. | Done |
-| **AI Chat** | An AI tutor for exam preparation. | Placeholder (layout only, no model calls yet) |
+| **AI Chat** | An AI exam tutor (Claude Haiku 5.5 through Spring AI): explains step by step with short examples and ends with a quick check question. Remembers the conversation. | Done |
 
 PrepPal is a **client of the StudyMate service** ([team repository](https://github.com/hyunwoo-kang0514/COMSW4156-TeamProject)).
 It is a separate project: it does not import any service code, never touches the service's
@@ -16,7 +16,8 @@ is configuration, so PrepPal works with any deployment that implements the same 
 
 **Design rule:** the AI never changes StudyMate data. Every call that registers, joins, leaves or
 creates goes through a form and a button in the UI, then the PrepPal backend, then the API
-wrapper. The browser never sees the StudyMate API key.
+wrapper. The tutor's only StudyMate call is a read of the student's saved preference, to know
+which course they study. The browser never sees the StudyMate or Anthropic API key.
 
 ---
 
@@ -39,8 +40,9 @@ wrapper. The browser never sees the StudyMate API key.
 
 ## 1. Quick start
 
-**You need:** Java 17 or newer, and a running StudyMate service. Maven is optional because the
-repository includes the Maven Wrapper (`./mvnw`, or `mvnw.cmd` on Windows).
+**You need:** Java 17 or newer, a running StudyMate service, and an Anthropic API key for the AI
+tutor. Maven is optional because the repository includes the Maven Wrapper (`./mvnw`, or
+`mvnw.cmd` on Windows).
 
 **1. Start the StudyMate service** (in the team repository, see its README "Build, Run and
 Test"). By default it listens on `http://localhost:8080`. Check it:
@@ -55,10 +57,11 @@ curl http://localhost:8080/api/health        # -> StudyMate API is running
 git clone https://github.com/hyunwoo-kang0514/prepalAI.git
 cd prepalAI
 ./mvnw -q install -DskipTests                 # once: builds both modules
+export ANTHROPIC_API_KEY=sk-ant-...            # your own key; never commit it
 STUDYMATE_BASE_URL=http://localhost:8080 ./mvnw -pl preppal-app spring-boot:run
 ```
 
-**3. Open <http://localhost:8081>** and click the **Study Groups** tab.
+**3. Open <http://localhost:8081>**: **AI Chat** for the tutor, **Study Groups** for groups.
 
 Notes:
 - Run `./mvnw -q install -DskipTests` again only after changing `studymate-client-core`.
@@ -69,13 +72,36 @@ Notes:
 - **Try it as a throwaway user:** put `PREPPAL_HOME=$(mktemp -d)` in front of the run command.
   PrepPal then keeps its account in a temporary folder instead of `~/.preppal`
   (see [Configuration](#3-configuration)).
-- `ANTHROPIC_API_KEY` is **not** needed yet: the app starts without it because the chat does not
-  call the model. When the chat is implemented, export your own key in the shell. Never commit it.
+- Without `ANTHROPIC_API_KEY` the app still starts and **Study Groups** works fully; the tutor
+  then answers every message with *"The AI tutor is not set up: start PrepPal with a valid
+  ANTHROPIC_API_KEY."* The key is read from the environment only and never committed.
 - The StudyMate database is shared. Please start test student ids and group names with `test-`.
 
 ---
 
 ## 2. Using the app
+
+### AI Chat (tutor)
+
+Open <http://localhost:8081> → **AI Chat** tab.
+
+| What you do | What you should see |
+|---|---|
+| Click a suggestion, or type a question and press **Enter** (Shift+Enter for a new line, up to 1000 characters) | Your message on the right, *Thinking…*, then the tutor's answer on the left with headings, lists and code formatted. Answers end with a quick check question. |
+| Ask a follow-up | The tutor remembers the conversation. |
+| Reload the page | The conversation is still there (it is kept by the backend). |
+| **New conversation** | The conversation is cleared. |
+| Ask about study groups | The tutor points you to the Study Groups tab; it cannot join or create groups. |
+| Ask something unrelated to studying | The tutor politely declines. |
+
+- If you registered and searched for groups, the tutor knows your course (from your saved
+  StudyMate preference) and mentions it.
+- If the AI call fails, a red message explains why (no API key, busy, no internet) and your
+  question goes back into the input box so you can send it again.
+- A long answer that hits the token limit ends with *"My answer was cut off here. Ask me to
+  continue."*
+
+### Study Groups
 
 Open <http://localhost:8081> → **Study Groups** tab.
 
@@ -110,7 +136,9 @@ code changes.
 | `STUDYMATE_BASE_URL` | `http://localhost:8080` | Where the StudyMate service runs. Set it to the cloud URL to use the deployed service. |
 | `STUDYMATE_PREFERENCES_PATH` | `/api/` | Preference path. Create (`POST`) uses it exactly as given; read/update use it plus `/{id}`. The service creates at `POST /api/` (`POST /api` is 404), hence the slash. Use `/api/preferences` if the service moves them. |
 | `PREPPAL_HOME` | `~/.preppal` | Folder for this instance's state file (`state.json`: the StudyMate API key and joined group ids). |
-| `ANTHROPIC_API_KEY` | – | Not used yet (AI chat placeholder). |
+| `ANTHROPIC_API_KEY` | – | Anthropic API key for the AI tutor. Without it the tutor reports that it is not set up. |
+| `spring.ai.anthropic.chat.options.model` | `claude-haiku-5-5` | Tutor model (`application.properties`). |
+| `spring.ai.anthropic.chat.options.max-tokens` | `1024` | Maximum length of one tutor answer (`application.properties`). |
 | `server.port` (Spring) | `8081` | Change with `--server.port=...`, e.g. `-Dspring-boot.run.arguments=--server.port=8082`. |
 
 ---
@@ -152,11 +180,14 @@ user joined or created through it.
 
 ```
 Browser (static/index.html, vanilla JS)
-   │  fetch /groups/...            (no API key ever reaches the browser)
+   │  fetch /groups/... and /tutor/...   (no API key ever reaches the browser)
    ▼
 preppal-app (Spring Boot, port 8081)
    GroupController   HTTP only: maps URLs to service calls, no try/catch
    GroupService      app logic: form → wrapper call → browser DTO; style validation
+   ChatController    HTTP only: /tutor/chat, /tutor/history, /tutor/reset
+   ChatService       tutor: system prompt + course context + conversation memory
+                     → Spring AI ChatClient → Anthropic Messages API (Claude Haiku 5.5)
    ErrorHandler      every error → {"error": "..."} with a matching status
    │
    ▼
@@ -172,16 +203,26 @@ StudyMate service (team repository)
 | Module | Contents |
 |---|---|
 | `studymate-client-core` | Reusable wrapper around the StudyMate API. Any front end (this web app, a CLI, a bot) can use it. `StudyMateApi` (interface, one method per endpoint), `http.HttpStudyMateApi` (implementation; non-2xx → `StudyMateApiException` with a readable message), `http.ApiPaths` (all paths in one place), `session.StudyMateSession` (the only class front ends call), `session.ClientStateStore`, `session.ClientConfig`, `model.*` (records). |
-| `preppal-app` | Web app: `controller.GroupController`, `controller.ErrorHandler`, `service.GroupService`, `service.StudyStyles`, `config.AppConfig` (creates the session bean), `dto.*` (request/response records, none contains an API key), `static/index.html`. `ChatController`/`ChatService` are placeholders for the AI tab. |
+| `preppal-app` | Web app: `controller.GroupController`, `controller.ErrorHandler`, `service.GroupService`, `service.StudyStyles`, `config.AppConfig` (creates the session bean), `dto.*` (request/response records, none contains an API key), `static/index.html`. AI tutor: `controller.ChatController`, `service.ChatService`, `service.TutorUnavailableException`. |
 
 Method names are the same in each layer, for example `joinStudyGroup` in the controller and the
 service, which calls `session.join`.
 
 ---
 
-## 6. Backend API (`/groups`)
+## 6. Backend API (`/groups`, `/tutor`)
 
 These are the only endpoints the browser calls. Errors are always JSON `{"error": "..."}`.
+
+**AI tutor**
+
+| Endpoint | Body / result |
+|---|---|
+| `POST /tutor/chat` | `{"message": "What is recursion?"}` → `200 {"response": "..."}`. `400` if the message is empty or longer than 1000 characters; `502` if the AI call fails (no key, rate limit, network), with the reason in `error`. |
+| `GET /tutor/history` | `200 [{"role": "user" \| "tutor", "text": "..."}]`, oldest first |
+| `POST /tutor/reset` | `204`; starts a new conversation |
+
+**Study groups**
 
 | Endpoint | Controller / Service method | Wrapper call | Success |
 |---|---|---|---|
@@ -256,6 +297,8 @@ curl -s -X POST localhost:8081/groups/1/leave
 | `core: RealServerSmokeTest` | Full flow against a **running** StudyMate (register → preference → create → find → join twice → leave twice) and its error statuses (409, 400, 401, 404) | 2 | none; skipped unless `STUDYMATE_IT_URL` is set |
 | `app: GroupServiceTest` | Each service method calls the wrapper with the right values and order (`savePreference` before `findGroups`), style normalization and rejection, no API key in results | 14 | Mockito mock of `StudyMateSession` |
 | `app: GroupControllerTest` | URL, method, JSON in/out of every endpoint; every error status and the `{"error"}` format; no `apiKey` in register/me responses | 15 | MockMvc, `GroupService` mocked |
+| `app: ChatServiceTest` | The real Spring AI `ChatClient` and memory advisor: tutor rules in the system prompt, course context added only when a preference exists (and skipped if StudyMate is down), earlier messages sent again, history, reset, cut-off notice, failed questions removed from memory, model errors | 11 | fake `ChatModel` that records prompts; Mockito session |
+| `app: ChatControllerTest` | `/tutor` JSON in/out, empty / missing / too-long messages rejected before the model, 1000 characters accepted, 502 `{"error"}` on model failure, history, reset | 6 | MockMvc, `ChatService` mocked |
 | `app: PreppalAppApplicationTests` | The whole Spring context starts | 1 | session mocked, fake Anthropic key |
 
 **Against the real service:**
@@ -282,6 +325,24 @@ headless Chrome (DevTools protocol) and checked on screenshots:
 | 7 | Join | **Joined**, `2/4 members`, added to My groups |
 | 8 | Leave it in My groups | Removed from My groups |
 
+**AI tutor check** (same day, scripted headless Chrome). The model was replaced by a local
+stand-in for the Messages API (`--spring.ai.anthropic.base-url=...`) so the requests PrepPal sends
+could be inspected; StudyMate was the real service.
+
+| # | Action | Expected |
+|---|---|---|
+| 1 | Open AI Chat | Greeting and three suggestions |
+| 2 | Type a question, press Enter | *Thinking…*, then the answer with heading, list, bold and code formatted |
+| 3 | Inspect the request sent to the model | `model: claude-haiku-5-5`, `max_tokens: 1024`, the system prompt, the question; no sampling parameters |
+| 4 | Ask a second question | The request also carries the first question and answer |
+| 5 | Register, search groups, then chat | System prompt ends with *"The student is currently studying &lt;course&gt;."* |
+| 6 | Reload the page | Conversation still shown |
+| 7 | Stop the AI service, send a message | Red *"The AI tutor cannot reach the AI service…"*; the question goes back into the input and is not kept in the conversation |
+| 8 | New conversation | Greeting again |
+
+Answers from the real Claude model have not been checked in this repository's tests (they need
+an API key); run the app with your key and try the steps above.
+
 ---
 
 ## 8. Code quality: style, static analysis, coverage, CI
@@ -293,7 +354,7 @@ build fails on any finding:
 |---|---|---|
 | Checkstyle | Google Java Style (`google_checks.xml`), every warning is a violation, test code included | 0 violations |
 | PMD | maven-pmd-plugin default rules | 0 violations |
-| JaCoCo | report in `*/target/site/jacoco/index.html` | core: 89% lines, 70% branches; app: 92% lines, 82% branches |
+| JaCoCo | report in `*/target/site/jacoco/index.html` | core: 89% lines, 70% branches; app: 96% lines, 75% branches |
 
 **Continuous integration:** GitHub Actions (`.github/workflows/ci.yml`) runs `./mvnw -B verify`
 on every push and pull request to `main`, on Java 17, and uploads the test, coverage, Checkstyle
@@ -304,7 +365,11 @@ needs a running StudyMate service; run it locally as shown in [Testing](#7-testi
 
 ## 9. Known limitations
 
-- **AI Chat** is a placeholder: layout only, and `POST /chat` returns an empty reply.
+- **The tutor's conversation is kept in memory** (last 20 messages, one conversation per running
+  instance). Restarting PrepPal starts a new conversation.
+- **Answer length:** `max-tokens` is 1024. Claude Haiku 5.5 thinks before answering by default
+  and that thinking counts toward the limit, so long answers can be cut off (PrepPal then says
+  so). Raise `spring.ai.anthropic.chat.options.max-tokens` if this happens often.
 - **My groups** shows groups joined or created through this instance. The service has no "list
   my groups" or "get group" endpoint, so groups joined elsewhere are not shown, and names are
   shown only for groups seen during the current page session (otherwise `Group #id`).
@@ -332,8 +397,8 @@ prepalAI/
     └── src/main/
         ├── java/com/preppal/app/
         │   ├── config/          AppConfig
-        │   ├── controller/      GroupController, ErrorHandler, ChatController
-        │   ├── service/         GroupService, StudyStyles, ChatService
+        │   ├── controller/      GroupController, ChatController, ErrorHandler
+        │   ├── service/         GroupService, StudyStyles, ChatService, TutorUnavailableException
         │   └── dto/             request/response records
         └── resources/
             ├── application.properties   port 8081
@@ -346,7 +411,8 @@ prepalAI/
 
 No third-party source code is copied into this repository. Libraries are declared in the
 `pom.xml` files and downloaded from Maven Central at build time: Spring Boot 4.2 (web MVC,
-test), Spring AI 2.1 (Anthropic starter, for the upcoming chat), Jackson 2.18 (core module),
+test), Spring AI 2.1 (Anthropic starter for the tutor; it uses the official Anthropic Java SDK
+internally), Jackson 2.18 (core module),
 JUnit 5, Mockito, AssertJ/Hamcrest (tests). Build plugins: JaCoCo, Checkstyle, PMD, Maven
 Wrapper. The UI uses no external JavaScript or CSS.
 
@@ -358,6 +424,8 @@ Wrapper. The UI uses no external JavaScript or CSS.
 |---|---|---|
 | `studymate-client-core` (wrapper, models, session, fake server, tests), first version, 2026-12-01 | Claude (Anthropic, Claude Opus 5.5 via claude.ai) | Hyunwoo Kang |
 | Wrapper verification against the real service and fixes; `preppal-app` backend, UI, tests, quality gates, this README, 2026-12-04 | Claude Code (Anthropic, Claude Opus 5.5) | Hyunwoo Kang |
+| AI tutor: structure of `ChatService`, its system prompt, conversation memory and course context, `ChatController`'s chat endpoint, request validation, 2026-12-04 | Written by Hyunwoo Kang | – |
+| AI tutor completion: error handling, history/reset endpoints, chat UI, tests, 2026-12-04 | Claude Code (Anthropic, Claude Opus 5.5) | Hyunwoo Kang |
 
 Every AI-generated or AI-modified file says so in its header comment
 (`AI-generated: written with ... on <date>, reviewed by Hyunwoo Kang.`).
