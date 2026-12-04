@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.app.controller;
 
 import com.preppal.app.dto.ErrorResponse;
@@ -28,6 +29,7 @@ public class ErrorHandler {
 
   private static final Logger log = LoggerFactory.getLogger(ErrorHandler.class);
 
+  /** A failed StudyMate call: same status, or 502 if the service could not be reached. */
   @ExceptionHandler(StudyMateApiException.class)
   public ResponseEntity<ErrorResponse> studyMate(StudyMateApiException e) {
     HttpStatus status =

@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.app.controller;
 
 import static org.hamcrest.Matchers.containsString;
@@ -104,7 +105,8 @@ class GroupControllerTest {
         .andExpect(jsonPath("$[0].schedules[0].startTime").value(containsString("14:00")));
 
     verify(groupService)
-        .findCompatibleGroups(new SearchForm("COMS4156", "ONLINE", 4, List.of("discussion"), MONDAY));
+        .findCompatibleGroups(
+            new SearchForm("COMS4156", "ONLINE", 4, List.of("discussion"), MONDAY));
   }
 
   @Test
@@ -113,7 +115,8 @@ class GroupControllerTest {
 
     mvc.perform(post("/groups").contentType(MediaType.APPLICATION_JSON)
             .content("{\"name\":\"test-group\",\"course\":\"COMS4156\",\"meetingMode\":\"ONLINE\","
-                + "\"maxMembers\":4,\"studyStyles\":[\"discussion\"],\"times\":" + MONDAY_JSON + "}"))
+                + "\"maxMembers\":4,\"studyStyles\":[\"discussion\"],\"times\":"
+                + MONDAY_JSON + "}"))
         .andExpect(status().isCreated())
         .andExpect(jsonPath("$.groupId").value(7));
 
@@ -188,7 +191,8 @@ class GroupControllerTest {
   @Test
   void notRegisteredIs409() throws Exception {
     when(groupService.joinStudyGroup(7L))
-        .thenThrow(new IllegalStateException("Register first: this client has no StudyMate account yet."));
+        .thenThrow(new IllegalStateException(
+            "Register first: this client has no StudyMate account yet."));
 
     mvc.perform(post("/groups/7/join"))
         .andExpect(status().isConflict())

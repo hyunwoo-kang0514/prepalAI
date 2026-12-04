@@ -1,7 +1,9 @@
 /*
  * AI-generated: written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) on 2026-12-01,
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
+ * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.studymate;
 
 /**
@@ -59,18 +61,28 @@ public class StudyMateApiException extends RuntimeException {
 
   private static String describe(String operation, int status, String serviceMessage) {
     String detail = serviceMessage == null || serviceMessage.isBlank() ? "" : ": " + serviceMessage;
-    String meaning =
-        switch (status) {
-          case UNREACHABLE -> "the StudyMate service could not be reached";
-          case 400 -> "the request was rejected as invalid";
-          case 401 -> "the API key was not accepted";
-          case 403 -> "this student is not allowed to do that";
-          case 404 -> "the student, preference or group was not found";
-          case 409 -> "it conflicts with existing data";
-          case 415 -> "the request had the wrong content type";
-          default -> status >= 500 ? "the service had an internal error" : "unexpected status";
-        };
     return operation + " failed (" + (status == UNREACHABLE ? "no response" : "HTTP " + status)
-        + "): " + meaning + detail;
+        + "): " + meaning(status) + detail;
+  }
+
+  private static String meaning(int status) {
+    switch (status) {
+      case UNREACHABLE:
+        return "the StudyMate service could not be reached";
+      case 400:
+        return "the request was rejected as invalid";
+      case 401:
+        return "the API key was not accepted";
+      case 403:
+        return "this student is not allowed to do that";
+      case 404:
+        return "the student, preference or group was not found";
+      case 409:
+        return "it conflicts with existing data";
+      case 415:
+        return "the request had the wrong content type";
+      default:
+        return status >= 500 ? "the service had an internal error" : "unexpected status";
+    }
   }
 }

@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.app.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -77,7 +78,10 @@ class GroupServiceTest {
     when(session.register(any()))
         .thenThrow(new IllegalArgumentException("year must be 1 or more."));
 
-    assertThrows(IllegalArgumentException.class, () -> service.register(new RegisterRequest("ab1234", "Ann", "a@x.edu", "Columbia", "CS", null)));
+    assertThrows(
+        IllegalArgumentException.class,
+        () -> service.register(
+            new RegisterRequest("ab1234", "Ann", "a@x.edu", "Columbia", "CS", null)));
 
     verify(session)
         .register(new StudentRegistration("ab1234", "Ann", "a@x.edu", "Columbia", "CS", 0));
@@ -129,7 +133,8 @@ class GroupServiceTest {
 
     assertThrows(
         IllegalArgumentException.class,
-        () -> service.findCompatibleGroups(new SearchForm(" ", "ONLINE", 4, List.of("focused"), MONDAY)));
+        () -> service.findCompatibleGroups(
+            new SearchForm(" ", "ONLINE", 4, List.of("focused"), MONDAY)));
     verify(session, never()).findGroups();
   }
 

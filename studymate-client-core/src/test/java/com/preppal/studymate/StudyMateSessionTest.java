@@ -1,7 +1,9 @@
 /*
  * AI-generated: written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) on 2026-12-01,
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
+ * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.studymate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -118,7 +120,7 @@ class StudyMateSessionTest {
   void invalidPreferenceInputIsRejectedBeforeSending() {
     StudyMateSession s = session("laptop-a");
     s.register(student("hk3382"));
-    int requests = server.requestLog().size();
+    final int requests = server.requestLog().size();
 
     assertThrows(IllegalArgumentException.class,
         () -> s.savePreference("COMS4111", "telepathy", 4, List.of("x"), TUE_THU_EVENINGS));
@@ -196,10 +198,4 @@ class StudyMateSessionTest {
   @Test
   void forgettingTheLocalUserClearsTheStateFile() {
     StudyMateSession s = session("laptop-a");
-    s.register(student("hk3382"));
-
-    s.forgetLocalUser();
-
-    assertFalse(session("laptop-a").isRegistered());
-  }
-}
+    s.register(stud

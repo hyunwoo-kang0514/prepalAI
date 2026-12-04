@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.app.dto;
 
 /** Body of POST /groups/register. */

@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.studymate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -64,7 +65,7 @@ class RealServerSmokeTest {
     StudyMateSession joiner = session("joiner");
 
     RegisteredStudent a = creator.register(student("test-a" + run));
-    RegisteredStudent b = joiner.register(student("test-b" + run));
+    final RegisteredStudent b = joiner.register(student("test-b" + run));
     assertNotNull(a.id());
     assertNotNull(a.apiKey());
     assertEquals("test-a" + run, a.studentId());
@@ -113,10 +114,11 @@ class RealServerSmokeTest {
   void errorStatusesMatchTheWrapper() {
     String url = System.getenv("STUDYMATE_IT_URL");
     HttpStudyMateApi api = new HttpStudyMateApi(url);
-    RegisteredStudent s = api.registerStudent(student("test-e" + run));
+    final RegisteredStudent s = api.registerStudent(student("test-e" + run));
 
     StudyMateApiException duplicate =
-        assertThrows(StudyMateApiException.class, () -> api.registerStudent(student("test-e" + run)));
+        assertThrows(
+            StudyMateApiException.class, () -> api.registerStudent(student("test-e" + run)));
     assertEquals(409, duplicate.status());
     assertEquals("Student ID already registered", duplicate.serviceMessage());
 
@@ -158,6 +160,4 @@ class RealServerSmokeTest {
                         s.id(), "test-small-" + run, course, 1, MONDAY_2_TO_4,
                         List.of("x"), "ONLINE")));
     assertEquals(400, tooSmall.status());
-    assertEquals("maxMembers must be at least 2.", tooSmall.serviceMessage());
-  }
-}
+    assertEquals("maxMembers must be at least 2.", tooSmall

@@ -3,6 +3,7 @@
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.studymate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;

@@ -1,7 +1,9 @@
 /*
  * AI-generated: written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) on 2026-12-01,
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
+ * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.studymate.session;
 
 import com.preppal.studymate.http.ApiPaths;
@@ -10,8 +12,8 @@ import java.time.Duration;
 import java.util.Map;
 
 /**
- * Client settings read from environment variables, so pointing the client at another service is
- * configuration only:
+ * Client settings read from environment variables. Pointing the client at another service is
+ * configuration only. The variables are:
  *
  * <ul>
  *   <li>{@code STUDYMATE_BASE_URL}: service root (default http://localhost:8080)

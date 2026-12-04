@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.app.dto;
 
 import com.preppal.studymate.model.StudyGroup;
@@ -20,6 +21,7 @@ public record GroupResponse(
     List<String> studyStyles,
     boolean recruiting) {
 
+  /** Copies the fields the browser needs from a wrapper group. */
   public static GroupResponse from(StudyGroup g) {
     return new GroupResponse(
         g.groupId(),
@@ -34,6 +36,7 @@ public record GroupResponse(
         g.recruiting());
   }
 
+  /** Converts a list of wrapper groups, keeping their order. */
   public static List<GroupResponse> from(List<StudyGroup> groups) {
     return groups.stream().map(GroupResponse::from).toList();
   }

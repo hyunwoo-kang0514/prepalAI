@@ -2,6 +2,7 @@
  * AI-generated: written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) on 2026-12-01,
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
  */
+
 package com.preppal.studymate.session;
 
 import com.preppal.studymate.StudyMateApi;

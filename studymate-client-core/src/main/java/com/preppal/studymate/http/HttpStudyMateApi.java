@@ -3,6 +3,7 @@
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.studymate.http;
 
 import com.fasterxml.jackson.core.JsonProcessingException;
@@ -230,20 +231,25 @@ public class HttpStudyMateApi implements StudyMateApi {
     if (body == null || body.isBlank()) {
       return "";
     }
-    try {
-      JsonNode node = json.readTree(body);
-      if (node != null && node.isObject()) {
-        for (String field : new String[] {"message", "error", "detail"}) {
-          JsonNode value = node.get(field);
-          if (value != null && value.isTextual() && !value.asText().isBlank()) {
-            return truncate(value.asText());
-          }
+    JsonNode node = parseOrNull(body);
+    if (node != null && node.isObject()) {
+      for (String field : new String[] {"message", "error", "detail"}) {
+        JsonNode value = node.get(field);
+        if (value != null && value.isTextual() && !value.asText().isBlank()) {
+          return truncate(value.asText());
         }
       }
-    } catch (JsonProcessingException e) {
-      // Not JSON: fall through and use the plain-text body.
     }
     return truncate(body.trim());
+  }
+
+  /** Parses the body as JSON, or returns null if it is plain text. */
+  private JsonNode parseOrNull(String body) {
+    try {
+      return json.readTree(body);
+    } catch (JsonProcessingException e) {
+      return null;
+    }
   }
 
   /**

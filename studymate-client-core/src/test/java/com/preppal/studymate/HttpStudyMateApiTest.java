@@ -3,6 +3,7 @@
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
  * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
+
 package com.preppal.studymate;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -59,7 +60,7 @@ class HttpStudyMateApiTest {
   }
 
   @Test
-  void registerReturnsIdAndKeyWithoutSendingAKey() {
+  void registerReturnsIdAndKeyWithoutSendingKey() {
     RegisteredStudent student = register("ab1234");
 
     assertNotNull(student.id());
@@ -202,13 +203,14 @@ class HttpStudyMateApiTest {
   }
 
   @Test
-  void emptyBodyErrorsGetAHintMatchingTheRealService() {
+  void emptyBodyErrorsGetHintMatchingRealService() {
     RegisteredStudent s =
         api.registerStudent(
             new StudentRegistration("hint1", "Hint", "hint@example.com", "Columbia", "CS", 2));
 
     StudyMateApiException noPref =
-        assertThrows(StudyMateApiException.class, () -> api.findCompatibleGroups(s.apiKey(), s.id()));
+        assertThrows(
+            StudyMateApiException.class, () -> api.findCompatibleGroups(s.apiKey(), s.id()));
     StudyMateApiException noGroup =
         assertThrows(StudyMateApiException.class, () -> api.joinGroup(s.apiKey(), s.id(), 999));
 
@@ -224,6 +226,4 @@ class HttpStudyMateApiTest {
 
     StudyMateApiException e = assertThrows(StudyMateApiException.class, () -> api.health());
 
-    assertEquals(StudyMateApiException.UNREACHABLE, e.status());
-  }
-}
+    assertEquals(StudyMateApiException.UNREACHABLE, e.status()

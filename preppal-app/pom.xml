@@ -60,6 +60,58 @@
 				<groupId>org.springframework.boot</groupId>
 				<artifactId>spring-boot-maven-plugin</artifactId>
 			</plugin>
+
+		      <!-- AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
+		           Same quality gates as the StudyMate service: JaCoCo coverage, Google-style Checkstyle
+		           (any warning fails `mvn verify`, test code included) and PMD static analysis. -->
+		      <plugin>
+		        <groupId>org.jacoco</groupId>
+		        <artifactId>jacoco-maven-plugin</artifactId>
+		        <version>0.8.14</version>
+		        <executions>
+		          <execution>
+		            <id>prepare-agent</id>
+		            <goals><goal>prepare-agent</goal></goals>
+		          </execution>
+		          <execution>
+		            <id>report</id>
+		            <phase>verify</phase>
+		            <goals><goal>report</goal></goals>
+		          </execution>
+		        </executions>
+		      </plugin>
+		      <plugin>
+		        <groupId>org.apache.maven.plugins</groupId>
+		        <artifactId>maven-checkstyle-plugin</artifactId>
+		        <version>3.6.0</version>
+		        <configuration>
+		          <configLocation>google_checks.xml</configLocation>
+		          <consoleOutput>true</consoleOutput>
+		          <failsOnError>true</failsOnError>
+		          <violationSeverity>warning</violationSeverity>
+		          <includeTestSourceDirectory>true</includeTestSourceDirectory>
+		        </configuration>
+		        <executions>
+		          <execution>
+		            <id>checkstyle-check</id>
+		            <phase>verify</phase>
+		            <goals><goal>check</goal></goals>
+		          </execution>
+		        </executions>
+		      </plugin>
+		      <plugin>
+		        <groupId>org.apache.maven.plugins</groupId>
+		        <artifactId>maven-pmd-plugin</artifactId>
+		        <version>3.28.0</version>
+		        <executions>
+		          <execution>
+		            <id>pmd-check</id>
+		            <phase>verify</phase>
+		            <goals><goal>check</goal></goals>
+		          </execution>
+		        </executions>
+		      </plugin>
+
 		</plugins>
 	</build>
 </project>
