@@ -10,14 +10,15 @@ Maven project and is independent of the service in `../study-mate`:
 - the service location is configuration (`STUDYMATE_BASE_URL`), so the client works with any
   service that implements the same endpoints.
 
-> Status: work in progress. This first part is `studymate-client-core`, the layer every PrepPal
-> front end builds on. The chat front end will be added as a second module.
+> Status: work in progress. `studymate-client-core` is the layer every PrepPal front end builds on;
+> `preppal-app` is the web app (study-group tab done, AI chat tab still a placeholder).
 
 ## Modules
 
 | Module | What it does |
 |---|---|
 | `studymate-client-core` | Plain-Java wrapper around the StudyMate API (JDK HTTP client + Jackson). No UI, no AI. |
+| `preppal-app` | Spring Boot web app on port 8081: a single-page UI plus the `/groups` backend that calls the wrapper. |
 
 Inside `studymate-client-core`:
 
@@ -70,7 +71,42 @@ STUDYMATE_IT_URL=http://localhost:8080 mvn -pl studymate-client-core test -Dtest
 
 It writes to the service's database; all its ids, courses and group names start with `test-`.
 
+## Running the app
+
+```bash
+cd client
+mvn -q -DskipTests package
+STUDYMATE_BASE_URL=http://localhost:8080 java -jar preppal-app/target/preppal-app-0.0.1-SNAPSHOT.jar
+# open http://localhost:8081
+```
+
+- The StudyMate service must be running at `STUDYMATE_BASE_URL`.
+- To try it as a throwaway user without touching your own `~/.preppal/state.json`, add
+  `PREPPAL_HOME=$(mktemp -d)` in front of the command.
+- `ANTHROPIC_API_KEY` is not needed yet: the app starts without it because the chat does not call
+  the model. Once the chat is implemented, export your own key in the shell; never commit it.
+  The tests set a fake key (`spring.ai.anthropic.api-key=test-not-a-real-key`) themselves.
+
+### Backend endpoints (`preppal-app`)
+
+The browser calls only these. The StudyMate API key stays in the backend's state file and is never
+part of a response. Errors are always `{"error": "..."}`.
+
+| Endpoint | Controller/Service method | Wrapper call |
+|---|---|---|
+| `POST /groups/register` | `register` | `session.register` |
+| `GET /groups/me` | `me` | `session.state` (without the API key) |
+| `POST /groups/find` | `findCompatibleGroups` | `session.savePreference`, then `session.findGroups` |
+| `POST /groups` | `createStudyGroup` | `session.createGroup` |
+| `POST /groups/{groupId}/join` | `joinStudyGroup` | `session.join` |
+| `POST /groups/{groupId}/leave` | `leaveStudyGroup` | `session.leave` |
+| `GET /groups/mine` | `myGroups` | `session.joinedGroupIds` |
+
+Error statuses: the StudyMate status is passed through (502 if the service cannot be reached),
+invalid input is 400, "not registered yet" / "already registered" is 409.
+
 ## AI documentation
 
 The code in this folder was written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) and
-reviewed by Hyunwoo Kang. Every AI-generated file says so in its header comment.
+Claude Code (Anthropic), and reviewed by Hyunwoo Kang. Every AI-generated file says so in its
+header comment.

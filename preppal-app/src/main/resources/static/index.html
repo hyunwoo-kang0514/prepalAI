@@ -1,0 +1,414 @@
+<!--
+  AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
+
+  PrepPal front end: one page, plain HTML + vanilla JS. It calls only the /groups endpoints of
+  this backend; the StudyMate API key stays on the server and never reaches the browser.
+-->
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PrepPal</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --line: #e2e5ea; --text: #1f2328; --muted: #656d76;
+    --accent: #2f6feb; --accent-dark: #1f56c4; --ok: #1a7f37; --err: #cf222e;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.5 -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo",
+         "Segoe UI", sans-serif; background: var(--bg); color: var(--text); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); }
+  .wrap { max-width: 760px; margin: 0 auto; padding: 0 16px; }
+  .brand { font-weight: 700; font-size: 18px; padding: 14px 0 6px; }
+  nav { display: flex; gap: 4px; }
+  nav button { border: 0; background: none; padding: 10px 14px; font: inherit; color: var(--muted);
+               border-bottom: 2px solid transparent; cursor: pointer; }
+  nav button[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent);
+                                     font-weight: 600; }
+  main { padding: 20px 0 60px; }
+  section.panel { background: var(--card); border: 1px solid var(--line); border-radius: 10px;
+                  padding: 18px; margin-bottom: 16px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 4px; }
+  input, select { font: inherit; padding: 7px 9px; border: 1px solid var(--line); border-radius: 6px;
+                  width: 100%; background: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+  .row { display: flex; gap: 8px; align-items: center; margin-bottom: 8px; }
+  .row select, .row input { width: auto; }
+  .field { margin-bottom: 12px; }
+  button.btn { font: inherit; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--accent);
+               background: var(--accent); color: #fff; cursor: pointer; }
+  button.btn:hover { background: var(--accent-dark); }
+  button.btn.secondary { background: #fff; color: var(--accent); }
+  button.btn.danger { background: #fff; color: var(--err); border-color: var(--err); }
+  button.btn:disabled { opacity: .5; cursor: default; }
+  button.link { border: 0; background: none; color: var(--muted); cursor: pointer; font: inherit; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .msg { min-height: 1.5em; margin: 10px 0 0; }
+  .msg.ok { color: var(--ok); }
+  .msg.err { color: var(--err); }
+  .cards { display: grid; gap: 10px; }
+  .card { border: 1px solid var(--line); border-radius: 8px; padding: 12px 14px; display: flex;
+          justify-content: space-between; gap: 12px; align-items: flex-start; }
+  .card .name { font-weight: 600; }
+  .badge { font-size: 13px; color: var(--ok); font-weight: 600; white-space: nowrap; }
+  .who { display: flex; justify-content: space-between; align-items: center; }
+  ul.mine { list-style: none; padding: 0; margin: 0; }
+  ul.mine li { display: flex; justify-content: space-between; align-items: center;
+               padding: 8px 0; border-bottom: 1px solid var(--line); }
+  ul.mine li:last-child { border-bottom: 0; }
+  .chat-log { height: 260px; border: 1px dashed var(--line); border-radius: 8px; display: flex;
+              align-items: center; justify-content: center; color: var(--muted); margin-bottom: 12px; }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div class="brand">PrepPal</div>
+    <nav role="tablist">
+      <button role="tab" id="tab-chat" aria-selected="false" data-panel="chat">AI 채팅</button>
+      <button role="tab" id="tab-groups" aria-selected="true" data-panel="groups">스터디 그룹</button>
+    </nav>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- AI chat: placeholder only in this iteration, no backend calls. -->
+  <div id="panel-chat" hidden>
+    <section class="panel">
+      <h2>AI 채팅</h2>
+      <div class="chat-log">준비 중이에요. 곧 시험 준비를 도와드릴게요.</div>
+      <div class="row">
+        <input type="text" placeholder="메시지를 입력하세요 (준비 중)" disabled>
+        <button class="btn" disabled>보내기</button>
+      </div>
+    </section>
+  </div>
+
+  <div id="panel-groups">
+    <p id="loading" class="muted">불러오는 중…</p>
+
+    <!-- Shown when this client has no StudyMate account yet. -->
+    <section class="panel" id="register-panel" hidden>
+      <h2>StudyMate 등록</h2>
+      <p class="muted">스터디 그룹을 찾으려면 먼저 한 번 등록해야 해요.</p>
+      <form id="register-form">
+        <div class="grid">
+          <div class="field"><label for="r-studentId">학번 / ID</label>
+            <input id="r-studentId" name="studentId" required placeholder="ab1234"></div>
+          <div class="field"><label for="r-name">이름</label>
+            <input id="r-name" name="name" required></div>
+          <div class="field"><label for="r-email">이메일</label>
+            <input id="r-email" name="email" type="email" required></div>
+          <div class="field"><label for="r-school">학교</label>
+            <input id="r-school" name="school" required placeholder="Columbia"></div>
+          <div class="field"><label for="r-major">전공</label>
+            <input id="r-major" name="major" required></div>
+          <div class="field"><label for="r-year">학년</label>
+            <input id="r-year" name="year" type="number" min="1" value="1" required></div>
+        </div>
+        <button class="btn" type="submit">등록</button>
+      </form>
+    </section>
+
+    <div id="member-area" hidden>
+      <section class="panel who">
+        <div><strong id="who"></strong></div>
+      </section>
+
+      <section class="panel">
+        <h2>그룹 찾기</h2>
+        <form id="find-form">
+          <div class="grid">
+            <div class="field"><label for="f-course">과목</label>
+              <input id="f-course" required placeholder="COMS4156"></div>
+            <div class="field"><label for="f-mode">모드</label>
+              <select id="f-mode">
+                <option value="ONLINE">온라인 (ONLINE)</option>
+                <option value="IN_PERSON">대면 (IN_PERSON)</option>
+                <option value="HYBRID">혼합 (HYBRID)</option>
+              </select></div>
+            <div class="field"><label for="f-size">인원</label>
+              <input id="f-size" type="number" min="2" value="4" required></div>
+          </div>
+          <div class="field">
+            <label>가능한 시간</label>
+            <div id="time-rows"></div>
+            <button class="btn secondary" type="button" id="add-time">+ 시간 추가</button>
+          </div>
+          <div class="field"><label for="f-styles">스타일 (쉼표로 구분)</label>
+            <input id="f-styles" required placeholder="discussion, problem-solving"></div>
+          <button class="btn" type="submit">그룹 찾기</button>
+        </form>
+      </section>
+
+      <section class="panel" id="results-panel" hidden>
+        <h2>결과</h2>
+        <div id="results" class="cards"></div>
+        <div id="no-results" hidden>
+          <p>맞는 그룹이 없어요. 같은 조건으로 새 그룹을 만들 수 있어요.</p>
+          <form id="create-form" class="row">
+            <input id="c-name" required placeholder="그룹 이름">
+            <button class="btn" type="submit">그룹 만들기</button>
+          </form>
+        </div>
+      </section>
+
+      <section class="panel">
+        <h2>내 그룹</h2>
+        <ul class="mine" id="mine"></ul>
+        <p class="muted" id="mine-empty">아직 참여한 그룹이 없어요.</p>
+      </section>
+    </div>
+
+    <p id="msg" class="msg" role="status" aria-live="polite"></p>
+  </div>
+</main>
+
+<script>
+  const DAYS = [
+    ["MONDAY", "월"], ["TUESDAY", "화"], ["WEDNESDAY", "수"], ["THURSDAY", "목"],
+    ["FRIDAY", "금"], ["SATURDAY", "토"], ["SUNDAY", "일"],
+  ];
+  const DAY_LABEL = Object.fromEntries(DAYS);
+  const MODE_LABEL = { ONLINE: "온라인", IN_PERSON: "대면", HYBRID: "혼합" };
+
+  const $ = (id) => document.getElementById(id);
+  let myGroupIds = new Set();
+  let lastSearch = null; // conditions of the last search, reused by "그룹 만들기"
+  let lastResults = [];
+
+  // ------------------------------------------------------------ helpers
+
+  /** Calls the backend; throws Error(message) built from {"error": "..."} on failure. */
+  async function api(method, path, body) {
+    const options = { method, headers: {} };
+    if (body !== undefined) {
+      options.headers["Content-Type"] = "application/json";
+      options.body = JSON.stringify(body);
+    }
+    let res;
+    try {
+      res = await fetch(path, options);
+    } catch (e) {
+      throw new Error("PrepPal 서버에 연결할 수 없어요.");
+    }
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { /* not JSON */ }
+    if (!res.ok) {
+      throw new Error((data && data.error) || `요청이 실패했어요 (HTTP ${res.status}).`);
+    }
+    return data;
+  }
+
+  function show(message, isError) {
+    const el = $("msg");
+    el.textContent = message;
+    el.className = "msg " + (isError ? "err" : "ok");
+  }
+
+  function el(tag, attrs = {}, ...children) {
+    const node = document.createElement(tag);
+    for (const [k, v] of Object.entries(attrs)) {
+      if (k === "class") node.className = v;
+      else if (k.startsWith("on")) node.addEventListener(k.slice(2), v);
+      else node.setAttribute(k, v);
+    }
+    for (const c of children) node.append(c); // strings become text nodes (no HTML injection)
+    return node;
+  }
+
+  const hhmm = (t) => String(t || "").slice(0, 5);
+  const slotText = (s) => `${DAY_LABEL[s.day] || s.day} ${hhmm(s.startTime)}–${hhmm(s.endTime)}`;
+
+  async function withButton(button, action) {
+    button.disabled = true;
+    try { await action(); } catch (e) { show(e.message, true); } finally { button.disabled = false; }
+  }
+
+  // ------------------------------------------------------------ tabs
+
+  document.querySelectorAll("nav button").forEach((tab) => {
+    tab.addEventListener("click", () => {
+      document.querySelectorAll("nav button").forEach((t) => {
+        const selected = t === tab;
+        t.setAttribute("aria-selected", String(selected));
+        $("panel-" + t.dataset.panel).hidden = !selected;
+      });
+    });
+  });
+
+  // ------------------------------------------------------------ time rows
+
+  function addTimeRow(day = "MONDAY", start = "14:00", end = "16:00") {
+    const select = el("select", { "aria-label": "요일" },
+      ...DAYS.map(([v, label]) => el("option", { value: v }, label)));
+    select.value = day;
+    const row = el("div", { class: "row time-row" },
+      select,
+      el("input", { type: "time", value: start, required: "", "aria-label": "시작" }),
+      el("span", {}, "–"),
+      el("input", { type: "time", value: end, required: "", "aria-label": "끝" }),
+      el("button", { type: "button", class: "link", title: "삭제", onclick: () => {
+        if (document.querySelectorAll(".time-row").length > 1) row.remove();
+        else show("시간은 1개 이상 필요해요.", true);
+      } }, "✕"));
+    $("time-rows").append(row);
+  }
+
+  function readTimes() {
+    return [...document.querySelectorAll(".time-row")].map((row) => {
+      const [startEl, endEl] = row.querySelectorAll("input");
+      const slot = { day: row.querySelector("select").value,
+                     startTime: startEl.value, endTime: endEl.value };
+      if (slot.startTime >= slot.endTime) {
+        throw new Error(`${slotText(slot)}: 시작 시간이 끝 시간보다 빨라야 해요.`);
+      }
+      return slot;
+    });
+  }
+
+  // ------------------------------------------------------------ rendering
+
+  function renderMe(me) {
+    $("loading").hidden = true;
+    $("register-panel").hidden = me.registered;
+    $("member-area").hidden = !me.registered;
+    if (me.registered) $("who").textContent = `${me.studentId}로 등록됨`;
+  }
+
+  function renderResults(groups) {
+    lastResults = groups;
+    $("results-panel").hidden = false;
+    const box = $("results");
+    box.replaceChildren();
+    $("no-results").hidden = groups.length > 0;
+    for (const g of groups) {
+      const action = myGroupIds.has(g.groupId)
+        ? el("span", { class: "badge" }, "참여 중")
+        : el("button", { class: "btn", onclick: (e) => withButton(e.target, () => join(g.groupId)) },
+            "참여");
+      box.append(el("div", { class: "card" },
+        el("div", {},
+          el("div", { class: "name" }, `${g.name} `, el("span", { class: "muted" }, `#${g.groupId}`)),
+          el("div", {}, `${g.course} · ${g.numMembers}/${g.maxMembers}명 · ${MODE_LABEL[g.meetingMode] || g.meetingMode}`),
+          el("div", { class: "muted" }, (g.schedules || []).map(slotText).join(", ")),
+          el("div", { class: "muted" }, (g.studyStyles || []).join(", "))),
+        action));
+    }
+  }
+
+  function renderMine() {
+    const list = $("mine");
+    list.replaceChildren();
+    $("mine-empty").hidden = myGroupIds.size > 0;
+    for (const id of myGroupIds) {
+      list.append(el("li", {},
+        el("span", {}, `그룹 #${id}`),
+        el("button", { class: "btn danger", onclick: (e) => withButton(e.target, () => leave(id)) },
+          "탈퇴")));
+    }
+  }
+
+  async function refreshMine() {
+    const mine = await api("GET", "/groups/mine");
+    myGroupIds = new Set(mine.groupIds);
+    renderMine();
+    if (!$("results-panel").hidden) renderResults(lastResults);
+  }
+
+  /** Replaces a group in the current results with its updated copy (e.g. new member count). */
+  function updateResult(group) {
+    lastResults = lastResults.map((g) => (g.groupId === group.groupId ? group : g));
+  }
+
+  // ------------------------------------------------------------ actions
+
+  async function join(groupId) {
+    const group = await api("POST", `/groups/${groupId}/join`);
+    updateResult(group);
+    await refreshMine();
+    show(`'${group.name}' 그룹에 참여했어요 (${group.numMembers}/${group.maxMembers}명).`);
+  }
+
+  async function leave(groupId) {
+    const group = await api("POST", `/groups/${groupId}/leave`);
+    updateResult(group);
+    await refreshMine();
+    show(`'${group.name}' 그룹에서 탈퇴했어요.`);
+  }
+
+  $("register-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    // Read by id: form.name would be the form's own name attribute, not the input.
+    const v = (id) => $(id).value.trim();
+    withButton(e.target.querySelector("button"), async () => {
+      const student = await api("POST", "/groups/register", {
+        studentId: v("r-studentId"), name: v("r-name"), email: v("r-email"),
+        school: v("r-school"), major: v("r-major"), year: Number(v("r-year")),
+      });
+      renderMe(await api("GET", "/groups/me"));
+      await refreshMine();
+      show(`${student.studentId}로 등록했어요.`);
+    });
+  });
+
+  $("find-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    withButton(e.target.querySelector("button[type=submit]"), async () => {
+      const search = {
+        course: $("f-course").value.trim(),
+        meetingMode: $("f-mode").value,
+        groupSize: Number($("f-size").value),
+        studyStyles: $("f-styles").value.split(",").map((s) => s.trim()).filter(Boolean),
+        times: readTimes(),
+      };
+      const groups = await api("POST", "/groups/find", search);
+      lastSearch = search;
+      await refreshMine();
+      renderResults(groups);
+      show(groups.length ? `맞는 그룹 ${groups.length}개를 찾았어요.` : "맞는 그룹이 없어요.");
+    });
+  });
+
+  $("create-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    if (!lastSearch) { show("먼저 그룹을 찾아 주세요.", true); return; }
+    withButton(e.target.querySelector("button"), async () => {
+      const group = await api("POST", "/groups", {
+        name: $("c-name").value.trim(),
+        course: lastSearch.course,
+        meetingMode: lastSearch.meetingMode,
+        maxMembers: lastSearch.groupSize,
+        studyStyles: lastSearch.studyStyles,
+        times: lastSearch.times,
+      });
+      $("c-name").value = "";
+      lastResults = [group];
+      await refreshMine();
+      renderResults(lastResults);
+      show(`'${group.name}' 그룹을 만들었어요 (#${group.groupId}).`);
+    });
+  });
+
+  $("add-time").addEventListener("click", () => addTimeRow());
+
+  // ------------------------------------------------------------ start
+
+  addTimeRow();
+  (async () => {
+    try {
+      const me = await api("GET", "/groups/me");
+      renderMe(me);
+      if (me.registered) await refreshMine();
+    } catch (e) {
+      $("loading").hidden = true;
+      show(e.message, true);
+    }
+  })();
+</script>
+</body>
+</html>
