@@ -1,0 +1,6 @@
+target/
+.env
+.preppal/
+*.iml
+.DS_Store
+.idea/
