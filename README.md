@@ -80,7 +80,17 @@ STUDYMATE_BASE_URL=http://localhost:8080 java -jar preppal-app/target/preppal-ap
 # open http://localhost:8081
 ```
 
+Or, without building a jar each time: install the modules once, then let Spring Boot compile and
+run the app. Run `mvn install` again only after changing `studymate-client-core`.
+
+```bash
+cd client
+mvn -q install -DskipTests                      # once (puts the core module in ~/.m2)
+STUDYMATE_BASE_URL=http://localhost:8080 mvn -pl preppal-app spring-boot:run
+```
+
 - The StudyMate service must be running at `STUDYMATE_BASE_URL`.
+- The jar is only rebuilt by `mvn package`. Restarting an old jar serves the old page.
 - To try it as a throwaway user without touching your own `~/.preppal/state.json`, add
   `PREPPAL_HOME=$(mktemp -d)` in front of the command.
 - `ANTHROPIC_API_KEY` is not needed yet: the app starts without it because the chat does not call
