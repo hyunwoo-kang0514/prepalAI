@@ -1,31 +1,89 @@
+/*
+ * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
+ */
 package com.preppal.app.service;
-import com.preppal.studymate.model.StudyGroup;
-import org.springframework.stereotype.Service;
-import java.util.List;
-import com.preppal.app.dto.SearchForm;                     // 화면이 보내는 조건
-import com.preppal.studymate.session.StudyMateSession;     // 래퍼의 세션
 
+import com.preppal.app.dto.CreateGroupRequest;
+import com.preppal.app.dto.GroupResponse;
+import com.preppal.app.dto.MeResponse;
+import com.preppal.app.dto.MyGroupsResponse;
+import com.preppal.app.dto.RegisterRequest;
+import com.preppal.app.dto.SearchForm;
+import com.preppal.app.dto.StudentResponse;
+import com.preppal.studymate.model.StudentRegistration;
+import com.preppal.studymate.session.StudyMateSession;
+import java.util.List;
+import org.springframework.stereotype.Service;
+
+/**
+ * Study-group logic of the app. Every StudyMate call goes through {@link StudyMateSession}; this
+ * class only turns screen input into wrapper calls and wrapper results into browser DTOs.
+ *
+ * <p>Errors are not caught here: the wrapper's IllegalArgumentException, IllegalStateException
+ * and StudyMateApiException reach {@code ErrorHandler}. Methods are synchronized because the
+ * session keeps mutable local state (API key, joined groups) for this instance's single user.
+ */
 @Service
 public class GroupService {
 
-    public final StudyMateSession session;
+  private final StudyMateSession session;
 
-    public GroupService(StudyMateSession session) {
-        this.session = session;
+  public GroupService(StudyMateSession session) {
+    this.session = session;
+  }
 
+  /** Registers this client's user on StudyMate. The API key is kept by the session only. */
+  public synchronized StudentResponse register(RegisterRequest request) {
+    StudentRegistration registration =
+        new StudentRegistration(
+            request.studentId(),
+            request.name(),
+            request.email(),
+            request.school(),
+            request.major(),
+            request.year() == null ? 0 : request.year());
+    return StudentResponse.from(session.register(registration));
+  }
+
+  /** Who this client is registered as, without the API key. */
+  public synchronized MeResponse me() {
+    return MeResponse.from(session.state());
+  }
+
+  /** Saves the conditions as the preference, then asks StudyMate for compatible groups. */
+  public synchronized List<GroupResponse> findCompatibleGroups(SearchForm form) {
+    session.savePreference(
+        form.course(), form.meetingMode(), form.groupSize(), form.studyStyles(), form.times());
+    return GroupResponse.from(session.findGroups());
+  }
+
+  /** Creates a group with this client's user as the first member. */
+  public synchronized GroupResponse createStudyGroup(CreateGroupRequest request) {
+    if (request.maxMembers() == null) {
+      throw new IllegalArgumentException("maxMembers is required.");
     }
+    return GroupResponse.from(
+        session.createGroup(
+            request.name(),
+            request.course(),
+            request.maxMembers(),
+            request.times(),
+            request.studyStyles(),
+            request.meetingMode()));
+  }
 
-    /** Saves the conditions as the preference, then asks StudyMate for compatible groups. */
-    public List<StudyGroup> findCompatibleGroups(SearchForm form) {
-        session.savePreference(form.course(), form.meetingMode(), form.groupSize(),
-                form.studyStyles(), form.times());
-        return session.findGroups();
-    }
+  /** Joins the given study group. */
+  public synchronized GroupResponse joinStudyGroup(long groupId) {
+    return GroupResponse.from(session.join(groupId));
+  }
 
-    /**
-    public StudyGroup joinStudyGroup(long groupId) {
-        return session.join(groupId);
-    }
+  /** Leaves the given study group. */
+  public synchronized GroupResponse leaveStudyGroup(long groupId) {
+    return GroupResponse.from(session.leave(groupId));
+  }
 
-
+  /** Ids of the groups joined or created through this client, in ascending order. */
+  public synchronized MyGroupsResponse myGroups() {
+    return new MyGroupsResponse(session.joinedGroupIds().stream().sorted().toList());
+  }
 }
