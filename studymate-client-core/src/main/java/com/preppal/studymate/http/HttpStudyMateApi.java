@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) on 2026-12-01,
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
+ * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
 package com.preppal.studymate.http;
 
@@ -201,7 +202,9 @@ public class HttpStudyMateApi implements StudyMateApi {
     }
     int status = response.statusCode();
     if (status < 200 || status >= 300) {
-      throw new StudyMateApiException(operation, status, errorText(response.body()), null);
+      String text = errorText(response.body());
+      throw new StudyMateApiException(
+          operation, status, text.isEmpty() ? hintFor(operation, status) : text, null);
     }
     try {
       return reader.read(response);
@@ -241,6 +244,22 @@ public class HttpStudyMateApi implements StudyMateApi {
       // Not JSON: fall through and use the plain-text body.
     }
     return truncate(body.trim());
+  }
+
+  /**
+   * The real service answers several failures with an empty body (checked against it on
+   * 2026-12-04): join returns 400 for a missing or full group, find returns 400 when the student
+   * has no preference yet. Without a hint the user would only see "rejected as invalid".
+   */
+  private static String hintFor(String operation, int status) {
+    if (status != 400) {
+      return "";
+    }
+    return switch (operation) {
+      case "joinGroup" -> "the group does not exist or is already full";
+      case "findCompatibleGroups" -> "save a study preference before searching";
+      default -> "";
+    };
   }
 
   private static String truncate(String text) {

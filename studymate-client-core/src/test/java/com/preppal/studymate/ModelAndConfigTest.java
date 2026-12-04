@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) on 2026-12-01,
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
+ * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
 package com.preppal.studymate;
 
@@ -64,7 +65,7 @@ class ModelAndConfigTest {
     ClientConfig config = ClientConfig.fromMap(Map.of());
 
     assertEquals("http://localhost:8080", config.baseUrl());
-    assertEquals("/api", config.preferencesPath());
+    assertEquals("/api/", config.preferencesPath());
   }
 
   @Test

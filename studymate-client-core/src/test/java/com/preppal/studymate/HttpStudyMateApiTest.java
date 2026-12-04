@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) on 2026-12-01,
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
+ * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
 package com.preppal.studymate;
 
@@ -153,7 +154,43 @@ class HttpStudyMateApiTest {
   }
 
   @Test
-  void preferencePathIsConfigurable() {
+  void defaultPreferencePathsMatchTheRealService() {
+    // Verified against the running service on 2026-12-04: POST /api/ creates (POST /api is 404),
+    // GET/PUT /api/{id} read and update.
+    StudyPreference pref =
+        new StudyPreference(7L, "COMS4156", "ONLINE", 4, List.of("focused"),
+            List.of(MONDAY_2_TO_4));
+
+    assertThrows(StudyMateApiException.class, () -> api.createPreference("key", pref));
+    assertThrows(StudyMateApiException.class, () -> api.getPreference("key", 7));
+    assertThrows(StudyMateApiException.class, () -> api.updatePreference("key", 7, pref));
+
+    assertEquals(List.of("POST /api/", "GET /api/7", "PUT /api/7"), server.requestLog());
+  }
+
+  @Test
+  void movedPreferencePathIsUsedAsIsForCreateAndGetsIdForItem() {
+    // Regression: the create path used to get a trailing slash appended, so a configured
+    // "/api/preferences" became "POST /api/preferences/", which a Spring service answers 404.
+    HttpStudyMateApi moved =
+        new HttpStudyMateApi(
+            server.baseUrl(), ApiPaths.defaults().withPreferences("/api/preferences"),
+            Duration.ofSeconds(5));
+    StudyPreference pref =
+        new StudyPreference(7L, "COMS4156", "ONLINE", 4, List.of("focused"),
+            List.of(MONDAY_2_TO_4));
+
+    assertThrows(StudyMateApiException.class, () -> moved.createPreference("key", pref));
+    assertThrows(StudyMateApiException.class, () -> moved.getPreference("key", 7));
+    assertThrows(StudyMateApiException.class, () -> moved.updatePreference("key", 7, pref));
+
+    assertEquals(
+        List.of("POST /api/preferences", "GET /api/preferences/7", "PUT /api/preferences/7"),
+        server.requestLog());
+  }
+
+  @Test
+  void trailingSlashOnMovedPathIsKeptForCreateButNotDoubledForItem() {
     HttpStudyMateApi moved =
         new HttpStudyMateApi(
             server.baseUrl(), ApiPaths.defaults().withPreferences("/api/preferences/"),
@@ -162,6 +199,23 @@ class HttpStudyMateApiTest {
     assertThrows(StudyMateApiException.class, () -> moved.getPreference("key", 7));
 
     assertEquals(List.of("GET /api/preferences/7"), server.requestLog());
+  }
+
+  @Test
+  void emptyBodyErrorsGetAHintMatchingTheRealService() {
+    RegisteredStudent s =
+        api.registerStudent(
+            new StudentRegistration("hint1", "Hint", "hint@example.com", "Columbia", "CS", 2));
+
+    StudyMateApiException noPref =
+        assertThrows(StudyMateApiException.class, () -> api.findCompatibleGroups(s.apiKey(), s.id()));
+    StudyMateApiException noGroup =
+        assertThrows(StudyMateApiException.class, () -> api.joinGroup(s.apiKey(), s.id(), 999));
+
+    assertEquals(400, noPref.status());
+    assertEquals("save a study preference before searching", noPref.serviceMessage());
+    assertEquals(400, noGroup.status());
+    assertEquals("the group does not exist or is already full", noGroup.serviceMessage());
   }
 
   @Test

@@ -1,3 +1,5 @@
+<!-- AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang. -->
+
 # PrepPal client
 
 PrepPal is the client program for the StudyMate service. It lives in this folder as its own
@@ -33,7 +35,7 @@ Inside `studymate-client-core`:
 | Variable | Default | Meaning |
 |---|---|---|
 | `STUDYMATE_BASE_URL` | `http://localhost:8080` | Where the service runs. Set it to the cloud URL to use the deployed service. |
-| `STUDYMATE_PREFERENCES_PATH` | `/api` | Base path of the preference endpoints (`/api/preferences` if the service moves them). |
+| `STUDYMATE_PREFERENCES_PATH` | `/api/` | Preference path. Create (`POST`) uses it exactly as given; read/update use it plus `/{id}`. The service creates at `POST /api/` (`POST /api` is 404), hence the slash. Use `/api/preferences` if the service moves them. |
 | `PREPPAL_HOME` | `~/.preppal` | Folder for this instance's state file. |
 
 ## How the service tells client instances apart
@@ -58,6 +60,15 @@ mvn test
 
 The tests run against `FakeStudyMateServer`, an in-memory HTTP test double that follows the
 documented API contract, so they need neither the real service nor a database.
+
+`RealServerSmokeTest` runs the same wrapper against a running service (register, preference,
+create, find, join, leave, and the error statuses). It is skipped unless you point it at one:
+
+```bash
+STUDYMATE_IT_URL=http://localhost:8080 mvn -pl studymate-client-core test -Dtest=RealServerSmokeTest
+```
+
+It writes to the service's database; all its ids, courses and group names start with `test-`.
 
 ## AI documentation
 

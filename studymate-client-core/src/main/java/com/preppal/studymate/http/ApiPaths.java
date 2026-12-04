@@ -1,6 +1,7 @@
 /*
  * AI-generated: written with Claude (Anthropic, Claude Opus 5.5 via claude.ai) on 2026-12-01,
  * reviewed by Hyunwoo Kang. See the README section "AI Documentation".
+ * AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
  */
 package com.preppal.studymate.http;
 
@@ -11,8 +12,10 @@ package com.preppal.studymate.http;
  *
  * @param health GET liveness path
  * @param students POST registration path
- * @param preferences base path for preferences: POST {@code base + "/"}, GET/PUT {@code base +
- *     "/{id}"}
+ * @param preferences preference path. POST (create) uses it exactly as given; GET/PUT use it
+ *     without a trailing slash plus {@code "/{id}"}. The real service creates preferences at
+ *     {@code POST /api/} (with the slash; {@code POST /api} is 404), so the default is "/api/".
+ *     If the service moves them to /api/preferences, set "/api/preferences".
  * @param groups POST create-group path
  * @param find GET find-compatible-groups path (takes ?studentId=)
  * @param join POST join path
@@ -27,12 +30,12 @@ public record ApiPaths(
     String join,
     String leave) {
 
-  /** Paths of the StudyMate service as of the first iteration (preferences under /api). */
+  /** Paths of the StudyMate service as of the first iteration (preferences under /api/). */
   public static ApiPaths defaults() {
     return new ApiPaths(
         "/api/health",
         "/api/students",
-        "/api",
+        "/api/",
         "/api/groups",
         "/api/find",
         "/api/join",
@@ -44,10 +47,12 @@ public record ApiPaths(
     return new ApiPaths(health, students, preferenceBase, groups, find, join, leave);
   }
 
+  /** POST path for creating a preference: the configured value, unchanged. */
   String preferenceCollection() {
-    return stripTrailingSlash(preferences) + "/";
+    return preferences;
   }
 
+  /** GET/PUT path for one student's preference: base without trailing slash + "/{id}". */
   String preferenceItem(long studentDbId) {
     return stripTrailingSlash(preferences) + "/" + studentDbId;
   }
