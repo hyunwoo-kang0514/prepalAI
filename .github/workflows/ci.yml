@@ -1,0 +1,39 @@
+# AI-generated: written with Claude Code (Anthropic) on 2026-12-04, reviewed by Hyunwoo Kang.
+# Builds both modules and runs every gate: unit/controller tests, Checkstyle, PMD, JaCoCo.
+# The real-service smoke test is skipped here (it needs a running StudyMate service).
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+          cache: maven
+
+      - name: Run Maven verify
+        run: ./mvnw -B verify
+
+      - name: Upload test, coverage and analysis reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: reports
+          path: |
+            */target/surefire-reports/
+            */target/site/jacoco/
+            */target/checkstyle-result.xml
+            */target/pmd.xml
